@@ -4109,3 +4109,33 @@ class TestV338SmokeScript(unittest.TestCase):
         src = self._src()
         self.assertNotIn("mkdtemp(prefix=", src)
         self.assertIn("tempfile.gettempdir()", src)
+
+
+class TestV338SmokeBat(unittest.TestCase):
+    """smoke.bat باید آخرین Setup را پیدا کند و گزینه‌ها را درست به smoke-exe.py بدهد."""
+
+    def _src(self):
+        p = Path(__file__).parent / "BUILD-EXE" / "smoke.bat"
+        if not p.is_file():
+            self.skipTest("smoke.bat در این درخت نیست")
+        return p.read_text(encoding="utf-8", errors="replace")
+
+    def test_bat_finds_newest_setup(self):
+        src = self._src()
+        self.assertIn("dir /b /o-d", src)          # مرتب‌شده از جدید به قدیم
+        self.assertIn("SmartBypass-Setup-*.exe", src)
+        self.assertIn("smoke-exe.py", src)
+        self.assertIn("--setup", src)
+
+    def test_bat_maps_lang_and_port_args(self):
+        src = self._src()
+        self.assertIn("--lang persian", src)
+        self.assertIn("--lang english", src)
+        self.assertIn("--port", src)
+        self.assertIn("--keep", src)
+        # نباید آرگومان‌ها را خام پاس بدهد (خطای unrecognized arguments)
+        self.assertNotIn("set EXTRA=%EXTRA% %~1", src)
+
+    def test_bat_returns_exit_code(self):
+        src = self._src()
+        self.assertIn("exit /b %RC%", src)
