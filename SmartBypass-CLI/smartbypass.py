@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.44"
+VERSION = "3.45"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -3673,7 +3673,19 @@ BACKUP_FORMAT = "smartbypass-backup"
 
 
 def make_backup() -> dict:
+    """پشتیبان کامل تنظیمات + کانفیگ‌های دستی.
+
+    رازها (پین پنل و رمز LAN) رمزنگاری‌شده بیرون می‌روند تا فایل پشتیبان روی دیسک/ابر
+    متنِ خامِ رمز را نداشته باشد؛ apply_backup همان مقدارِ enc:v1: را بی‌تغییر برمی‌گرداند
+    (load_config خودش رمزگشایی می‌کند).
+    """
     cfg = load_config()
+    for k in _SECRET_FIELDS:
+        if cfg.get(k):
+            try:
+                cfg[k] = _enc_secret(cfg[k])
+            except Exception:
+                cfg.pop(k, None)
     return {"format": BACKUP_FORMAT, "version": VERSION, "time": int(time.time()),
             "config": cfg, "mine": mine_read()}
 
@@ -8719,6 +8731,8 @@ class Supervisor:
 
     # ----- API پنل -----
     async def api(self, name: str, data: dict) -> tuple:
+        if not isinstance(data, dict):             # بدنه‌ی نامعتبر (null/لیست/عدد) = ۴۰۰، نه استثنا
+            data = {}
         if name == "stats":                       # پنل صفحه‌ی «آمار» را با POST /api/stats می‌خواند
             return 200, self.stats_report()
         if name == "doctorwebreport":             # گزارش کاملِ آخرین اجرای دکتر وب (برای دکمه‌ی کپی)
@@ -8799,12 +8813,15 @@ class Supervisor:
             link = "http://{}:{}@{}:{}".format(info["user"], info["pw"], info["ip"], info["http"])
             return 200, {"ok": True, "link": link, "socks": "socks5://{}:{}@{}:{}".format(info["user"], info["pw"], info["ip"], info["socks"]), "qr": qr_matrix(link)}
         if name == "settings":
+            ui_in = data.get("settings", {})
+            if not isinstance(ui_in, dict):          # null/عدد/رشته = درخواست نامعتبر، نه کرش
+                return 400, {"error": "تنظیمات نامعتبر است"}
             try:
-                cfg = cfg_from_ui(data.get("settings", {}), load_config(), self.base.dash_port or 10810)
+                cfg = cfg_from_ui(ui_in, load_config(), self.base.dash_port or 10810)
             except ValueError as e:
                 return 400, {"error": str(e)}
             msg = ""
-            if "autostart" in data.get("settings", {}) and bool(cfg.get("autostart")) != bool(load_config().get("autostart", False)):
+            if "autostart" in ui_in and bool(cfg.get("autostart")) != bool(load_config().get("autostart", False)):
                 ok_, msg = await arun(autostart_set, bool(cfg["autostart"]))
                 if not ok_:
                     cfg["autostart"] = bool(load_config().get("autostart", False))      # اعمال نشد: وضعیت قبلی می‌ماند
@@ -8865,6 +8882,19 @@ class Supervisor:
             elif isinstance(data.get("remove"), int):
                 if 0 <= data["remove"] < len(lines):
                     lines.pop(data["remove"])
+            elif isinstance(data.get("add"), (list, tuple)):      # چند لینک یک‌جا (پنل همیشه رشته می‌فرستد)
+                for item in data["add"]:
+                    if isinstance(item, str):
+                        for ln in item.splitlines():
+                            ln = ln.strip()
+                            if not ln or ln.startswith("#"):
+                                continue
+                            ok = ln.lower().startswith(("http://", "https://")) or parse_any(ln) is not None
+                            if ok and ln not in lines:
+                                lines.append(ln)
+                                added += 1
+                            elif not ok:
+                                invalid += 1
             elif isinstance(data.get("add"), str):
                 for ln in data["add"].splitlines():
                     ln = ln.strip()

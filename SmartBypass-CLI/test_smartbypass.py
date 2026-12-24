@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
 
 
 
@@ -4370,3 +4370,111 @@ class TestV343TrayLang(unittest.TestCase):
         self.assertIn("_build_menu", src)
         self.assertIn("ic.update_menu()", src)
         self.assertIn("tray_menu_spec(sup, url, lang=lang)", src)
+
+
+class TestV345BackupSecretsAndSettingsGuard(unittest.TestCase):
+    """v3.45: رازها در پشتیبان رمزنگاری‌شده‌اند و درخواست تنظیماتِ نامعتبر ۴۰۰ می‌گیرد نه کرش."""
+
+    def test_backup_encrypts_secrets(self):
+        import smartbypass as sb_
+        cfg = sb_.load_config()
+        old = {k: cfg.get(k) for k in ("panel_pin", "lan_password")}
+        try:
+            cfg["panel_pin"] = "4321"
+            cfg["lan_password"] = "secret-pw"
+            sb_.save_config(cfg)
+            bk = sb_.make_backup()
+            self.assertTrue(str(bk["config"]["panel_pin"]).startswith(sb_._ENC_PREFIX))
+            self.assertTrue(str(bk["config"]["lan_password"]).startswith(sb_._ENC_PREFIX))
+            self.assertNotIn("4321", json.dumps(bk))
+            self.assertNotIn("secret-pw", json.dumps(bk))
+            # و بازیابی همان مقدار را برمی‌گرداند
+            res = sb_.apply_backup(bk)
+            self.assertTrue(res["settings"])
+            back = sb_.load_config()
+            self.assertEqual((back.get("panel_pin"), back.get("lan_password")), ("4321", "secret-pw"))
+        finally:
+            cfg = sb_.load_config()
+            for k, v in old.items():
+                if v is None:
+                    cfg.pop(k, None)
+                else:
+                    cfg[k] = v
+            sb_.save_config(cfg)
+
+    def test_backup_without_secrets_is_unchanged(self):
+        import smartbypass as sb_
+        cfg = sb_.load_config()
+        old = {k: cfg.get(k) for k in ("panel_pin", "lan_password")}
+        try:
+            cfg.pop("panel_pin", None)
+            cfg.pop("lan_password", None)
+            sb_.save_config(cfg)
+            bk = sb_.make_backup()
+            self.assertNotIn("panel_pin", bk["config"])
+            self.assertNotIn("lan_password", bk["config"])
+        finally:
+            cfg = sb_.load_config()
+            for k, v in old.items():
+                if v is not None:
+                    cfg[k] = v
+            sb_.save_config(cfg)
+
+    def test_settings_non_dict_is_400_not_crash(self):
+        import smartbypass as sb_
+        sup = sb_.Supervisor.__new__(sb_.Supervisor)
+        sup.state, sup.bp, sup.restart_needed = "stopped", None, False
+        sup.base = types.SimpleNamespace(dash_port=10810)
+        for bad in ({"settings": None}, {"settings": 5}, {"settings": []}, {"settings": "x"}):
+            code, obj = run(sup.api("settings", bad))
+            self.assertEqual(code, 400, bad)
+            self.assertIn("error", obj)
+        code, obj = run(sup.api("settings", {}))
+        self.assertEqual(code, 200)
+
+    def test_smoke_covers_every_api_path(self):
+        src = open(os.path.join(os.path.dirname(sb.__file__), "BUILD-EXE", "smoke-exe.py"),
+                   encoding="utf-8").read()
+        for path in ("/api/status", "/api/doctorweb", "/api/doctorwebreport", "/api/backup",
+                     "/api/tool", "/api/profile", "/api/settings", "/api/quit"):
+            self.assertIn(path, src)
+        # پنل همه‌ی مسیرهای /api/* را با POST صدا می‌زند؛ مسیرهای فقط-GET نباید در لیست تست باشند
+        for line in src.splitlines():
+            if '"/api/' in line and '"GET"' in line:
+                self.assertTrue(any(p in line for p in ("/api/status", "/api/nt", "/api/settings",
+                                                        "/api/crashlog", "/api/history", "/")), line)
+
+
+class TestV345ApiRobustness(unittest.TestCase):
+    """v3.45: بدنه‌ی نامعتبر API و لیست لینک در /api/mine."""
+
+    def _sup(self):
+        import smartbypass as sb_
+        sup = sb_.Supervisor.__new__(sb_.Supervisor)
+        sup.state, sup.bp, sup.restart_needed = "stopped", None, False
+        sup.base = types.SimpleNamespace(dash_port=10810)
+        sup.tor = None
+        return sup
+
+    def test_none_body_does_not_crash_any_endpoint(self):
+        sup = self._sup()
+        for path in ("stats", "mine", "profile", "tool", "settings", "doctorwebreport", "backup"):
+            code, obj = run(sup.api(path, None))
+            self.assertIn(code, (200, 400, 409), path)
+            self.assertIsInstance(obj, dict, path)
+
+    def test_mine_accepts_list_of_links(self):
+        sup = self._sup()
+        try:
+            code, obj = run(sup.api("mine", {"add": [
+                "vless://u@h.example.com:443?security=tls#x", "garbage"]}))
+            self.assertEqual(code, 200)
+            self.assertEqual(obj["added"], 1)
+            self.assertEqual(obj["invalid"], 1)
+        finally:
+            run(sup.api("mine", {"clear": True}))
+
+    def test_mine_clear_works(self):
+        sup = self._sup()
+        code, obj = run(sup.api("mine", {"clear": True}))
+        self.assertEqual((code, obj["items"]), (200, []))
