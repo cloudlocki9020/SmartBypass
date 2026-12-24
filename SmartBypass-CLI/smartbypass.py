@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.30"
+VERSION = "3.31"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -8982,6 +8982,9 @@ def main() -> None:
     ap.add_argument("--direct-domain", action="append", help="دامنه‌ای که باید مستقیم برود (قابل تکرار)")
     ap.add_argument("--kill-switch", action="store_true", help="ویندوز/ادمین: اگر فیلترشکن قطع شد، اینترنت مستقیم نرود (فایروال)")
     ap.add_argument("--killswitch-off", action="store_true", help="اضطراری: قوانین kill switch را بردار و خارج شو")
+    ap.add_argument("--doctor-web", action="store_true",
+                    help="دکتر وب (بدون پنل گرافیکی): پروکسی سیستم، فایروال kill switch، کارت TUN، "
+                         "Winsock/TCP-IP و DNS را تعمیر و اینترنت را برمی‌گرداند، سپس خارج می‌شود")
     ap.add_argument("--tun", action="store_true", help="حالت TUN: کل ترافیک سیستم (نیاز به ادمین/root و sing-box ۱٫۱۱+)")
     ap.add_argument("--block-ads", action="store_true", help="مسدودسازی تبلیغات و ردیاب‌ها (نیاز به geosite.dat)")
     ap.add_argument("--block-domain", action="append", help="دامنه‌ای که مسدود شود (قابل تکرار)")
@@ -9104,6 +9107,15 @@ def main() -> None:
         sys.stdout = open(os.devnull, "w", encoding="utf-8")
     if sys.stderr is None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
+    if getattr(a, "doctor_web", False):
+        lines = doctor_web(lambda m: print(m, flush=True))
+        try:
+            HOME.mkdir(parents=True, exist_ok=True)
+            (HOME / "doctor-web.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            print(f"گزارش ذخیره شد: {HOME / 'doctor-web.txt'}")
+        except OSError:
+            pass
+        sys.exit(0)
     if getattr(a, "killswitch_off", False):
         ok = ks_disable() if ks_active() else True
         print("kill switch برداشته شد؛ اینترنت به حالت عادی برگشت." if ok else
@@ -9111,7 +9123,7 @@ def main() -> None:
               "  netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound\n"
               f"  netsh advfirewall firewall delete rule name={KS_NAME}")
         sys.exit(0 if ok else 1)
-    if not a.doctor:
+    if not a.doctor and not getattr(a, "doctor_web", False):
         other = acquire_instance_lock()
         if other and a.gui:
             pp = read_panel_port() or a.dash_port or 10810

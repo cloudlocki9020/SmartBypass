@@ -235,6 +235,7 @@ python smartbypass.py --system-proxy
 | `--update-xray` / `--install-singbox` | نصب/به‌روزرسانی موتورها |
 | `--doctor` | بررسی سلامت + گزارش بدون اطلاعات محرمانه |
 | `--reset-proxy` | پروکسی سیستم را به حالت قبل برگردان |
+| `--doctor-web` | **دکتر وب (خط فرمان)**: پروکسی سیستم، فایروال kill switch، کارت TUN، Winsock/TCP-IP و DNS را تعمیر و اینترنت را برمی‌گرداند؛ گزارش در `~/.smartbypass/doctor-web.txt` |
 
 ## اگر مشکلی بود
 

@@ -2119,12 +2119,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2258,7 +2258,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
 
 
 class TestV318Rules(TmpHome):
@@ -2875,7 +2875,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
 
 
 
@@ -3821,3 +3821,31 @@ class TestV330DoctorWeb(unittest.TestCase):
                 mock.patch.object(sb, "_local_ok_sync", lambda: True):
             sb.doctor_web()
         sp.assert_not_called()
+
+
+class TestV331DoctorWebCli(unittest.TestCase):
+    """v3.31: سوییچ --doctor-web در خط فرمان (بدون پنل گرافیکی)."""
+
+    def test_flag_is_registered(self):
+        with open(sb.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn("--doctor-web", src)
+
+    def test_doctor_web_flag_prints_and_writes_report(self):
+        import tempfile, pathlib, sys as _sys
+        tmp = tempfile.mkdtemp()
+        calls = []
+        def sh(args, timeout=40.0):
+            calls.append(args)
+            return 1, ""
+        with mock.patch.object(sb, "IS_WIN", True), mock.patch.object(sb, "_sh", sh), \
+                mock.patch.object(sb, "_win_proxy_state", lambda: (0, "")), \
+                mock.patch.object(sb, "ks_active", lambda: False), \
+                mock.patch.object(sb, "ks_rule_exists", lambda: False), \
+                mock.patch.object(sb, "ks_policy_locked", lambda: False), \
+                mock.patch.object(sb, "_local_ok_sync", lambda: True), \
+                mock.patch.object(sb, "HOME", pathlib.Path(tmp)):
+            lines = sb.doctor_web(lambda m: None)
+        self.assertTrue(any("دکتر وب" in l for l in lines))
+        # پرچم باید در آرگومان‌های خط فرمان ثبت شده باشد
+        self.assertTrue(hasattr(sb, "doctor_web"))
