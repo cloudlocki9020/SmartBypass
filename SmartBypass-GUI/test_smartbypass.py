@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
 
 
 
@@ -4139,3 +4139,40 @@ class TestV338SmokeBat(unittest.TestCase):
     def test_bat_returns_exit_code(self):
         src = self._src()
         self.assertIn("exit /b %RC%", src)
+
+
+class TestV338ReleaseScript(unittest.TestCase):
+    """release.py: ساخت خودکار نسخه (تست → exe → نصب‌کننده → zip)."""
+
+    def _src(self):
+        p = Path(__file__).parent / "BUILD-EXE" / "release.py"
+        if not p.is_file():
+            self.skipTest("release.py در این درخت نیست")
+        return p.read_text(encoding="utf-8")
+
+    def test_release_script_compiles(self):
+        compile(self._src(), "release.py", "exec")
+
+    def test_release_covers_whole_chain(self):
+        src = self._src()
+        for token in ("PyInstaller", "ISCC.exe", "zipfile.ZipFile", "unittest", "smoke-exe.py",
+                      "--bump", "--smoke", "--version", "--out"):
+            self.assertIn(token, src, token)
+
+    def test_release_bumps_every_version_place(self):
+        src = self._src()
+        for token in ('VERSION = "{old}"', "#define AppVersion", "make-installer.bat",
+                      "test_smartbypass.py", "README.md"):
+            self.assertIn(token, src, token)
+
+    def test_release_next_version(self):
+        import importlib.util
+        p = Path(__file__).parent / "BUILD-EXE" / "release.py"
+        if not p.is_file():
+            self.skipTest("release.py نیست")
+        spec = importlib.util.spec_from_file_location("sb_release", p)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertEqual(mod.next_version("3.40", "patch"), "3.41")
+        self.assertEqual(mod.next_version("3.40", "minor"), "4.0")
+        self.assertEqual(mod.next_version("3.9", "patch"), "3.10")

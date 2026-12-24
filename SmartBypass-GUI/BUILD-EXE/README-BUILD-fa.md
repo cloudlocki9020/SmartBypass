@@ -9,7 +9,7 @@
 ## مراحل
 1. پوشه‌ی `BUILD-EXE` را باز کنید و `build-exe.bat` را اجرا کنید (دوبار کلیک). نتیجه: `dist\SmartBypass\SmartBypass.exe` — کل پوشه‌ی `dist\SmartBypass` را می‌شود مستقیم کپی و اجرا کرد؛ Python لازم نیست.
    - اگر می‌خواهید exe همیشه با Administrator اجرا شود (برای TUN و kill switch راحت‌تر است): `build-exe.bat admin`
-2. `make-installer.bat` را اجرا کنید. نتیجه: `Output\SmartBypass-Setup-3.38.exe` با آیکون، میانبر منوی Start/دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده (uninstall) که وظیفه‌ی زمان‌بندی و قوانین kill switch را هم پاک می‌کند.
+2. `make-installer.bat` را اجرا کنید. نتیجه: `Output\SmartBypass-Setup-3.40.exe` با آیکون، میانبر منوی Start/دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده (uninstall) که وظیفه‌ی زمان‌بندی و قوانین kill switch را هم پاک می‌کند.
 
 ## نصب‌کننده: زبان و تم
 - **زبان**: اول از همه صفحه‌ی انتخاب زبان می‌آید (فارسی پیش‌فرض، انگلیسی دوم). فایل‌های زبان `Persian.isl` و `EnglishMessages.isl` کنار `smartbypass.iss` هستند.
@@ -22,7 +22,7 @@
 فایل `smoke-exe.py` نصب‌کننده را بی‌صدا نصب می‌کند، exe را بدون مرورگر و بدون وصل خودکار اجرا می‌کند، **۳۳ مسیر API پنل** را صدا می‌زند، لاگ برنامه را برای خطای داخلی می‌خواند و در پایان همه‌چیز را حذف می‌کند:
 
 ```bat
-python smoke-exe.py --setup Output\SmartBypass-Setup-3.38.exe
+python smoke-exe.py --setup Output\SmartBypass-Setup-3.40.exe
 python smoke-exe.py --exe "dist\SmartBypass\SmartBypass.exe"   :: بدون نصب، همان exe پوشه‌ای
 python smoke-exe.py --setup ... --lang english --port 11020 --keep
 ```
@@ -42,6 +42,24 @@ smoke.bat persian 11020   :: زبان و پورت پنل
 smoke.bat --keep          :: پوشه‌ی نصب موقت برای دیباگ نگه داشته شود
 ```
 کد خروج `0` = سبز، `1` = شکست (و اگر پایتون نباشد یا Setup پیدا نشود هم پیام می‌دهد).
+
+## ساخت خودکار کل نسخه (`release.py`)
+`release.py` همه‌ی زنجیره را با یک دستور انجام می‌دهد: **تست‌ها → exe → نصب‌کننده → zip** (و اختیاری: تست دود exe نصب‌شده). خروجی‌ها در `Release\` جمع می‌شوند: `SmartBypass-Setup-X.YZ.exe`، `SmartBypass-vX.YZ.zip` و `REPORT.txt`.
+
+```bat
+python release.py --bump patch            :: 3.40 -> 3.41 و همه‌ی مراحل
+python release.py                         :: همان نسخه‌ی فعلی، بدون تست دود
+python release.py --bump patch --smoke    :: + تست دود exe نصب‌شده
+python release.py --bump minor --no-tests :: پرش از تست‌های واحد
+python release.py --version 3.42 --smoke --out D:\builds
+```
+
+کارهایی که خودش انجام می‌دهد:
+- شماره‌ی نسخه را **همه‌جا** عوض می‌کند: `VERSION` در هر سه کپی `smartbypass.py`، `#define AppVersion` در `smartbypass.iss`، نام Setup در `make-installer.bat` و `README-BUILD-fa.md`، لینک‌های `README.md`، و لیست نسخه‌های مجاز در `test_smartbypass.py`.
+- `smartbypass.py` / `logo.png` / `smartbypass_gui.pyw` را کنار `BUILD-EXE` کپی می‌کند، exe را می‌سازد و فایل‌های موقت را برمی‌دارد.
+- `ISCC.exe` را در مسیرهای معمول Inno Setup 6 پیدا می‌کند.
+- zip را بدون `__pycache__`/`dist`/`build`/`Output`/`Release` می‌سازد.
+- هر مرحله که شکست بخورد، با پیام روشن و کد ۱ متوقف می‌شود (مثلاً تست قرمز → exe ساخته نمی‌شود).
 
 ## نکته‌ها
 - **آنتی‌ویروس**: فایل‌های ساخته‌شده با PyInstaller گاهی هشدار اشتباه (false positive) می‌گیرند. به همین دلیل حالت «پوشه‌ای» (`--onedir`) انتخاب شده که کمتر هشدار می‌گیرد. اگر هشدار آمد، پوشه را در استثناهای Defender بگذارید.

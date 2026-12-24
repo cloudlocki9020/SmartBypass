@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.38"
+VERSION = "3.40"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
