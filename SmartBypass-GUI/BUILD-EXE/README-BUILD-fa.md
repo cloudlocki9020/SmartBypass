@@ -9,7 +9,7 @@
 ## مراحل
 1. پوشه‌ی `BUILD-EXE` را باز کنید و `build-exe.bat` را اجرا کنید (دوبار کلیک). نتیجه: `dist\SmartBypass\SmartBypass.exe` — کل پوشه‌ی `dist\SmartBypass` را می‌شود مستقیم کپی و اجرا کرد؛ Python لازم نیست.
    - اگر می‌خواهید exe همیشه با Administrator اجرا شود (برای TUN و kill switch راحت‌تر است): `build-exe.bat admin`
-2. `make-installer.bat` را اجرا کنید. نتیجه: `Output\SmartBypass-Setup-3.41.exe` با آیکون، میانبر منوی Start/دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده (uninstall) که وظیفه‌ی زمان‌بندی و قوانین kill switch را هم پاک می‌کند.
+2. `make-installer.bat` را اجرا کنید. نتیجه: `Output\SmartBypass-Setup-3.42.exe` با آیکون، میانبر منوی Start/دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده (uninstall) که وظیفه‌ی زمان‌بندی و قوانین kill switch را هم پاک می‌کند.
 
 ## نصب‌کننده: زبان و تم
 - **زبان**: اول از همه صفحه‌ی انتخاب زبان می‌آید (فارسی پیش‌فرض، انگلیسی دوم). فایل‌های زبان `Persian.isl` و `EnglishMessages.isl` کنار `smartbypass.iss` هستند.
@@ -22,7 +22,7 @@
 فایل `smoke-exe.py` نصب‌کننده را بی‌صدا نصب می‌کند، exe را بدون مرورگر و بدون وصل خودکار اجرا می‌کند، **۳۳ مسیر API پنل** را صدا می‌زند، لاگ برنامه را برای خطای داخلی می‌خواند و در پایان همه‌چیز را حذف می‌کند:
 
 ```bat
-python smoke-exe.py --setup Output\SmartBypass-Setup-3.41.exe
+python smoke-exe.py --setup Output\SmartBypass-Setup-3.42.exe
 python smoke-exe.py --exe "dist\SmartBypass\SmartBypass.exe"   :: بدون نصب، همان exe پوشه‌ای
 python smoke-exe.py --setup ... --lang english --port 11020 --keep
 ```

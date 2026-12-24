@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.41"
+VERSION = "3.42"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -8907,15 +8907,35 @@ def mine_read_split() -> tuple:
     return mine, subs
 
 
-def _tray_icon_image(on: bool, size: int = 64):
+def _tray_badge(im, on: bool, size: int = 64):
+    """یک نقطه‌ی رنگیِ وضعیت گوشه‌ی آیکون تری: سبز = وصل، خاکستری = قطع.
+
+    نقطه با حاشیه‌ی روشن/تیره کشیده می‌شود تا روی هر پس‌زمینه‌ای (نوار وظیفه‌ی روشن یا تیره) دیده شود.
+    """
+    try:
+        from PIL import ImageDraw
+    except Exception:
+        return im
+    d = ImageDraw.Draw(im)
+    r = max(3, round(size * 0.13))        # شعاع نقطه (روی ۱۶px هم دیده می‌شود)
+    cx, cy = size - r - 1, size - r - 1   # گوشه‌ی پایین-راست
+    ring = max(1, r // 3)
+    d.ellipse((cx - r - ring, cy - r - ring, cx + r + ring, cy + r + ring), fill=(255, 255, 255, 235))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(34, 197, 94, 255) if on else (148, 163, 184, 255))
+    return im
+
+
+def _tray_icon_image(on: bool, size: int = 64, badge: bool = True):
     """تصویر آیکون تری: اگر logo.png/icon.png باشد همان، وگرنه آیکون هندسیِ پیش‌فرض.
 
-    حالت «قطع» کمی بی‌رنگ‌تر نشان داده می‌شود تا در نوار وظیفه از «وصل» تشخیص داده شود.
+    حالت «قطع» کمی بی‌رنگ‌تر است و یک نقطه‌ی رنگی وضعیت (سبز=وصل، خاکستری=قطع) روی آیکون می‌نشیند
+    تا در نوار وظیفه بی‌نگاه‌کردن به منو هم بشود فهمید وصل است یا نه.
     """
     try:
         from PIL import Image, ImageDraw
     except Exception:
         return None
+    out = None
     try:
         for cand in _logo_candidates() + [p.with_name("icon.png") for p in _logo_candidates()]:
             try:
@@ -8927,17 +8947,19 @@ def _tray_icon_image(on: bool, size: int = 64):
                         r, g, b, a = im.split()
                         r, g, b = (c.point(lambda v: int(v * 0.45 + 40)) for c in (r, g, b))
                         im = Image.merge("RGBA", (r, g, b, a))
-                    return im
+                    out = im
+                    break
             except Exception:
                 continue
     except Exception:
         pass
-    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    dr = ImageDraw.Draw(im)
-    pad = max(2, size // 16)
-    dr.ellipse((pad, pad, size - pad, size - pad), fill=(45, 212, 191, 255) if on else (90, 100, 120, 255))
-    dr.ellipse((size // 3, size // 3, size * 2 // 3, size * 2 // 3), fill=(11, 18, 32, 255))
-    return im
+    if out is None:
+        out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(out)
+        pad = max(2, size // 16)
+        dr.ellipse((pad, pad, size - pad, size - pad), fill=(45, 212, 191, 255) if on else (90, 100, 120, 255))
+        dr.ellipse((size // 3, size // 3, size * 2 // 3, size * 2 // 3), fill=(11, 18, 32, 255))
+    return _tray_badge(out, on, size) if badge else out
 
 
 def tray_menu_spec(sup, url: str) -> list:
