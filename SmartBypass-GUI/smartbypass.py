@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.34"
+VERSION = "3.35"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -141,7 +141,34 @@ def clean_remark(s: str, limit: int = 80) -> str:
     return re.sub(r" {2,}", " ", "".join(out)).strip()[:limit]
 
 
+LOGFILE_MAX = 5 * 1024 * 1024          # ۵ مگابایت؛ بعد از آن لاگ چرخانده می‌شود (فایل قبلی → .1)
+_LOGFILE_SIZE = -1                      # -1 = هنوز خوانده نشده
+
+
+def _logfile_rotate() -> None:
+    """اگر فایل لاگ از حد گذشت، آن را به .1 منتقل کن (فقط یک نسخه‌ی قبلی نگه داشته می‌شود)."""
+    global _LOGFILE_SIZE
+    if LOGFILE is None:
+        return
+    try:
+        if _LOGFILE_SIZE < 0:
+            _LOGFILE_SIZE = LOGFILE.stat().st_size if LOGFILE.exists() else 0
+        if _LOGFILE_SIZE < LOGFILE_MAX:
+            return
+        old = LOGFILE.with_name(LOGFILE.name + ".1")
+        try:
+            if old.exists():
+                old.unlink()
+        except OSError:
+            pass
+        os.replace(LOGFILE, old)
+        _LOGFILE_SIZE = 0
+    except OSError:
+        pass
+
+
 def log(msg: str) -> None:
+    global _LOGFILE_SIZE
     msg = _NEWLINES.sub(" ⏎ ", str(msg))                # یک فراخوانی = دقیقاً یک خط (جلوی ساختن خط لاگِ جعلی)
     line = f"[{time.strftime('%H:%M:%S')}] {msg}"
     LOGS.append(line)
@@ -151,8 +178,11 @@ def log(msg: str) -> None:
         pass
     if LOGFILE is not None:
         try:
+            _logfile_rotate()
             with open(LOGFILE, "a", encoding="utf-8") as f:
                 f.write(line + "\n")
+            if _LOGFILE_SIZE >= 0:
+                _LOGFILE_SIZE += len(line) + 1
         except OSError:
             pass
 
@@ -1846,7 +1876,7 @@ def _install_win_ctrl_handler() -> None:
 
 
 async def ensure_xray(a, force: bool = False, proxy_port: Optional[int] = None) -> str:
-    exe = "xray.exe" if os.name == "nt" else "xray"
+    exe = ("xray" + _EXE_SUFFIX_OVERRIDE) if _EXE_SUFFIX_OVERRIDE is not None else ("xray.exe" if os.name == "nt" else "xray")
     HOME.mkdir(parents=True, exist_ok=True)
     if a.xray_path:
         return a.xray_path
@@ -2099,7 +2129,9 @@ def download_resumable(url: str, ports: list, size: int = 0, total: float = 600.
 
 async def ensure_singbox(a, force: bool = False, proxy_port: Optional[int] = None) -> str:
     """sing-box را پیدا می‌کند یا آخرین نسخه را از GitHub می‌گیرد (نام فایل شامل نسخه است؛ پس از API استفاده می‌شود)."""
-    exe = "sing-box.exe" if os.name == "nt" else "sing-box"
+    # نام فایل اجرایی داخل بسته‌ی sing-box: روی ویندوز sing-box.exe، بقیه sing-box.
+    # _EXE_SUFFIX_OVERRIDE فقط برای تست‌ها است (تا تستِ بسته‌ی لینوکسی روی ویندوز هم کار کند).
+    exe = ("sing-box" + _EXE_SUFFIX_OVERRIDE) if _EXE_SUFFIX_OVERRIDE is not None else ("sing-box.exe" if os.name == "nt" else "sing-box")
     HOME.mkdir(parents=True, exist_ok=True)
     found = find_singbox(a)
     if found and not force:
@@ -3685,6 +3717,7 @@ def apply_backup(data) -> dict:
 #  بعدیِ برنامه برمی‌گرداند. فرمان اضطراری:  smartbypass.py --killswitch-off
 # --------------------------------------------------------------------------- #
 IS_WIN = os.name == "nt"
+_EXE_SUFFIX_OVERRIDE: Optional[str] = None     # تست‌ها: نام فایل اجرایی داخل بسته را ثابت می‌کند
 KS_NAME = "SmartBypassKS"
 KS_LAN = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "224.0.0.0/4", "255.255.255.255",
           "fe80::/10", "ff00::/8", "LocalSubnet"]
@@ -3858,6 +3891,17 @@ def tun_cleanup() -> None:
 # --------------------------------------------------------------------------- #
 #  «دکتر وب» — تعمیر کامل شبکه‌ی ویندوز با یک کلیک
 # --------------------------------------------------------------------------- #
+def _reg_get_dword(path: str, name: str) -> int:
+    """خواندن یک مقدار DWORD از رجیستری (۰ اگر نبود)."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as k:
+            v, _ = winreg.QueryValueEx(k, name)
+            return int(v)
+    except Exception:
+        return 0
+
+
 def _reg_del(key_path: str, names) -> bool:
     """حذف کلیدهای رجیستری (اگر نبودند، بی‌صدا رد می‌شود)."""
     try:
@@ -4017,6 +4061,65 @@ def doctor_web(progress=None) -> list:
         except Exception as e:
             add(f"⚠ رجیستری پروکسی: {e!r}")
 
+        # 6b) تشخیص خودکار پروکسی (WPAD) — اگر روشن باشد ویندوز دنبال pac می‌گردد و اینترنت کند/خراب می‌شود
+        try:
+            cur = _reg_get_dword(r"Software\Microsoft\Windows\CurrentVersion\Internet Settings",
+                                 "AutoDetect")
+            if cur:
+                _reg_set_dword(r"Software\Microsoft\Windows\CurrentVersion\Internet Settings",
+                               "AutoDetect", 0)
+                add("✅ تشخیص خودکار پروکسی (WPAD) خاموش شد")
+            else:
+                add("✅ تشخیص خودکار پروکسی (WPAD) خاموش بود")
+        except Exception as e:
+            add(f"⚠ WPAD: {e!r}")
+
+        # 6c) پروکسی سطح سرویس ویندوز (WinHTTP) — مرورگرها از آن استفاده نمی‌کنند ولی برخی برنامه‌ها می‌کنند
+        try:
+            rc, out = _sh(["netsh", "winhttp", "show", "proxy"], 20.0)
+            m = re.search(r"(?i)(?:proxy server|پروکسی سرور)\s*[:：]\s*(\S+)", out or "")
+            if m and m.group(1).lower() not in ("(null)", "direct", "none"):
+                rc2, _ = _sh(["netsh", "winhttp", "reset", "proxy"], 20.0)
+                add("✅ پروکسی WinHTTP بازنشانی شد" if rc2 == 0 else "⚠ پروکسی WinHTTP تنظیم بود ولی پاک نشد (ادمین لازم است)")
+            else:
+                add("✅ پروکسی WinHTTP تنظیم نبود")
+        except Exception as e:
+            add(f"⚠ WinHTTP: {e!r}")
+
+        # 6d) قوانین فایروالِ دیگر که ممکن است بلوک کرده باشند (فقط گزارش، دست نمی‌خورد)
+        try:
+            rc, out = _sh(["netsh", "advfirewall", "show", "allprofiles", "state"], 20.0)
+            off = len(re.findall(r"(?i)\bOFF\b", out or ""))
+            if off:
+                add(f"ℹ فایروال ویندوز در {off} پروفایل خاموش است (اگر عمدی است کاری لازم نیست)")
+            else:
+                add("✅ فایروال ویندوز روشن است")
+        except Exception as e:
+            add(f"⚠ وضعیت فایروال: {e!r}")
+
+        # 6e) کارت‌های شبکه‌ی غیرفعال‌شده را دوباره روشن کن (اگر کاربر یا برنامه‌ای خاموششان کرده)
+        try:
+            rc, out = _sh(["netsh", "interface", "show", "interface"], 20.0)
+            disabled = []
+            for line in (out or "").splitlines():
+                if not re.search(r"(?i)\bdisabled\b|غیرفعال", line):
+                    continue
+                # ستون‌ها: Admin State | State | Type | Interface Name — نام آخرین می‌آید
+                nm = re.sub(r"\s+(?:Disabled|غیرفعال)\s*$", "", line).strip().split()[-1] if line.strip() else ""
+                if nm and not re.search(r"(?i)loopback|smartbypass|tunnel|teredo|isatap|wsl|docker|vethernet", nm):
+                    disabled.append(nm)
+            if disabled:
+                back = 0
+                for nm in disabled[:6]:
+                    rc2, _ = _sh(["netsh", "interface", "set", "interface", f"name={nm}", "admin=enable"], 20.0)
+                    back += 1 if rc2 == 0 else 0
+                add(f"✅ {back} کارت شبکه‌ی غیرفعال دوباره روشن شد" if back else
+                    "⚠ کارت شبکه‌ی غیرفعال پیدا شد ولی روشن‌کردنش ادمین لازم دارد")
+            else:
+                add("✅ کارت شبکه‌ی غیرفعالی پیدا نشد")
+        except Exception as e:
+            add(f"⚠ کارت‌های شبکه: {e!r}")
+
     # 7) تست نهایی اینترنت
     try:
         ok = _local_ok_sync()
@@ -4025,6 +4128,11 @@ def doctor_web(progress=None) -> list:
         add("⚠ تست نهایی اینترنت انجام نشد")
 
     add("🩺 دکتر وب تمام شد.")
+    try:                                   # گزارش کامل، جدا از لاگِ کوتاهِ پنل
+        HOME.mkdir(parents=True, exist_ok=True)
+        atomic_write(HOME / "doctor-web.txt", redact("\n".join(lines) + "\n"))
+    except Exception:
+        pass
     return lines
 
 
@@ -4355,6 +4463,7 @@ pre#toolOut{direction:ltr;text-align:left;font-size:12px;max-height:300px;overfl
 <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 10.5V4a1 1 0 0 1 1-1h6.5L21 13.5 13.5 21z"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></symbol>
 <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15 3.5 8.8A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.7-8.5 11.7z"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 17h.01"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5.5v13l11-6.5z"/></symbol>
@@ -4408,6 +4517,14 @@ pre#toolOut{direction:ltr;text-align:left;font-size:12px;max-height:300px;overfl
       <button id="switchBtn"><svg class="i"><use href="#i-swap"/></svg><span data-i18n="switch"></span></button>
       <button id="rescanBtn"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="rescan"></span></button>
     </div>
+  </div>
+
+  <div class="card" id="obCard" style="margin-bottom:14px" hidden>
+    <div class="card-h"><svg class="i h-ic" aria-hidden="true"><use href="#i-help"/></svg><h2 data-i18n="ob_t"></h2></div>
+    <p class="small" style="margin:0 0 6px" data-i18n="ob_1"></p>
+    <p class="small" style="margin:0 0 6px" data-i18n="ob_2"></p>
+    <p class="small" style="margin:0 0 10px" data-i18n="ob_3"></p>
+    <button id="obOk" class="primary"><svg class="i"><use href="#i-check"/></svg><span data-i18n="ob_got"></span></button>
   </div>
 
   <div class="card" id="doctorWeb" style="margin-bottom:14px">
@@ -4634,6 +4751,11 @@ pre#toolOut{direction:ltr;text-align:left;font-size:12px;max-height:300px;overfl
     <div class="card"><div class="tic"><svg class="i"><use href="#i-box"/></svg></div><h2 data-i18n="t_install_tor"></h2><p data-i18n="td_install_tor"></p><button data-tool="install_tor" data-i18n="run"></button></div>
   </div>
   <pre id="toolOut" hidden></pre>
+  <div class="card" id="crashCard" style="margin-top:14px">
+    <div class="card-h"><svg class="i h-ic" aria-hidden="true"><use href="#i-alert"/></svg><h2 data-i18n="errt"></h2></div>
+    <pre id="crashOut" class="small" dir="ltr" style="white-space:pre-wrap;max-height:220px;overflow:auto" hidden></pre>
+    <button id="crashCopy" class="ghost"><svg class="i"><use href="#i-copy"/></svg><span data-i18n="crash_copy"></span></button>
+  </div>
   <div class="card gui-only" style="margin-top:14px" id="quitCard" hidden><button id="quitBtn2" class="danger"><svg class="i"><use href="#i-exit"/></svg><span data-i18n="quit"></span></button></div>
 </section>
 </main>
@@ -4646,10 +4768,11 @@ fa:{st_running:'متصل',st_starting:'در حال اتصال…',st_stopping:'�
 nav_dash:'داشبورد',nav_cfg:'کانفیگ‌ها',nav_set:'تنظیمات',nav_log:'لاگ',nav_tools:'ابزارها',nav_stats:'آمار',
 stats_down:'کل دریافت',stats_lat:'میانگین تأخیر',stats_sp:'میانگین سرعت',stats_leak:'آخرین آزمون نشت',stats_days:'۷ روز گذشته',stats_empty:'هنوز داده‌ای نیست',
 dw_copy:'کپی گزارش دکتر وب',dw_copied:'گزارش دکتر وب کپی شد',dw_none:'هنوز گزارشی نیست؛ اول «دکتر وب» را بزنید',
+ob_t:'شروع سریع',ob_1:'۱) برنامه را با دسترسی ادمین اجرا کنید تا TUN و kill switch هم کار کنند.',ob_2:'۲) یک پروفایل انتخاب کنید (متعادل/بازی/دانلود/پایدار).',ob_3:'۳) دکمه‌ی بزرگ بالا را بزنید تا به یک کانفیگ وصل شوید. اگر اینترنت قطع شد، «دکتر وب» را بزنید.',ob_got:'فهمیدم',ob_show:'راهنمای شروع سریع',errt:'خطاهای اخیر',crash_none:'خطای ثبت‌شده‌ای نیست.',crash_copy:'کپی گزارش خطا',
 dw_t:'دکتر وب',dw_hint:'تعمیر خودکار شبکه با یک کلیک',dw_p:'اگر اینترنت ویندوز قطع شده یا فایروال/DNS/پروکسی خراب شده، این دکمه همه‌چیز را به حالت اولیه برمی‌گرداند و اینترنت را دوباره وصل می‌کند.',dw_btn:'دکتر وب — تعمیر و اتصال مجدد',dw_running:'در حال تعمیر…',dw_done:'دکتر وب تمام شد',dw_err:'خطا در دکتر وب',
 prof_t:'پروفایل‌های آماده',prof_hint:'یک کلیک: تنظیمات ترافیک، Tor و امنیت را هم‌زمان می‌گذارد',prof_speed:'حداکثر سرعت',prof_secure:'حداکثر امنیت',prof_censored:'شبکه‌ی فیلترشده',prof_paranoid:'پارانویا (بدون نشت)',prof_applied:'پروفایل اعمال شد',
 net_title:'ارتباط شبکه مختل است (قطعی یا لیست‌سفید؟)',net_kept:'کانفیگ سالم حفظ شد و دور ریخته نمی‌شود.',net_next:'بررسی بعدی تا',net_body:'به‌جای اسکنِ بی‌فایده، برنامه هر چند دقیقه شبکه را می‌سنجد و خودش دوباره وصل می‌شود.',net_check:'بررسی الان',power_on:'اتصال فوری',power_off:'قطع اتصال',power_cancel:'لغو اتصال',finding:'در حال یافتن کانفیگ سالم…',open_tools:'باز کردن ابزارها',apply_now:'اعمال و اتصال دوباره',standby_none:'هنوز آماده‌باشی پیدا نشد؛ «اسکن مجدد» را بزنید.',ago:'پیش',now:'اکنون',switch:'سوئیچ دستی',rescan:'اسکن مجدد',
-t_switch:'درخواست سوئیچ ارسال شد',use_btn:'فعال کن',test_btn:'تست',copy_btn:'کپی',copy_tip:'کپی لینک کانفیگ',t_testing:'در حال تست…',t_test_ok:'سالم:',t_copied:'لینک کانفیگ کپی شد',t_copy_fail:'کپی نشد؛ دوباره امتحان کنید',c_act:'عملیات',t_using:'در حال فعال‌سازی…',t_used:'کانفیگ فعال شد (سنجاق شد)',pin_tip:'سنجاق‌شده: تا وقتی سالم است ارتقای خودکار جایش را نمی‌گیرد',e_not_running:'ابتدا وصل شوید',e_not_found:'این کانفیگ دیگر در انبار نیست',e_busy:'یک انتخاب دیگر در حال انجام است',e_failed:'این کانفیگ جواب نداد؛ روی کانفیگ قبلی ماندم',t_rescan:'اسکن مجدد شروع شد',t_conn:'در حال اتصال…',t_disc:'در حال قطع…',
+t_switch:'درخواست سوئیچ ارسال شد',use_btn:'فعال کن',test_btn:'تست',copy_btn:'کپی',copy_tip:'کپی لینک کانفیگ',t_testing:'در حال تست…',t_test_ok:'سالم:',t_copied:'لینک کانفیگ کپی شد',t_copy_fail:'کپی نشد؛ دوباره امتحان کنید',c_act:'عملیات',t_using:'در حال فعال‌سازی…',t_used:'کانفیگ فعال شد (سنجاق شد)',pin_tip:'سنجاق‌شده: تا وقتی سالم است ارتقای خودکار جایش را نمی‌گیرد',e_not_running:'ابتدا وصل شوید',e_not_found:'این کانفیگ دیگر در انبار نیست',e_busy:'یک انتخاب دیگر در حال انجام است',e_failed:'این کانفیگ جواب نداد؛ روی کانفیگ قبلی ماندم',e_not_found_page:'چیزی پیدا نشد',e_bad_json:'درخواست نامعتبر بود',e_bad_profile:'پروفایل نامعتبر',e_lan_off:'اشتراک LAN خاموش است',t_rescan:'اسکن مجدد شروع شد',t_conn:'در حال اتصال…',t_disc:'در حال قطع…',
 k_lat:'تأخیر',k_spd:'سرعت',k_rate:'ترافیک لحظه‌ای',k_vol:'حجم این اجرا',real:'واقعی',conns_n:'اتصال فعال',sw_n:'سوئیچ',
 route_title:'مسیر ترافیک',route_hint:'اگر کانفیگ فعال قطع شود، به این ترتیب جایگزین می‌شود',you:'شما',internet:'اینترنت',
 standby_wait:'در حال آماده‌سازی آماده‌باش‌ها…',standby_off:'آماده‌باش خاموش است (در تنظیمات روشن کنید)',ready:'آماده',
@@ -4688,10 +4811,11 @@ en:{st_running:'Connected',st_starting:'Connecting…',st_stopping:'Disconnectin
 nav_dash:'Dashboard',nav_cfg:'Configs',nav_set:'Settings',nav_log:'Log',nav_tools:'Tools',nav_stats:'Stats',
 stats_down:'Total download',stats_lat:'Avg latency',stats_sp:'Avg speed',stats_leak:'Last leak test',stats_days:'Last 7 days',stats_empty:'No data yet',
 dw_copy:'Copy Web Doctor report',dw_copied:'Web Doctor report copied',dw_none:'No report yet; press Web Doctor first',
+ob_t:'Quick start',ob_1:'1) Run the app as administrator so TUN and the kill switch work.',ob_2:'2) Pick a profile (balanced/gaming/download/stable).',ob_3:'3) Press the big button to connect. If your internet dies, press Web Doctor.',ob_got:'Got it',ob_show:'Quick start guide',errt:'Recent errors',crash_none:'No errors recorded.',crash_copy:'Copy error report',
 dw_t:'Web Doctor',dw_hint:'One-click network repair',dw_p:'If Windows lost its internet or the firewall/DNS/proxy got messed up, this button resets everything to a clean state and restores normal internet.',dw_btn:'Web Doctor — repair & reconnect',dw_running:'Repairing…',dw_done:'Web Doctor finished',dw_err:'Web Doctor error',
 prof_t:'Quick profiles',prof_hint:'One click: sets traffic, Tor and security settings together',prof_speed:'Max speed',prof_secure:'Max security',prof_censored:'Censored network',prof_paranoid:'Paranoid (no leaks)',prof_applied:'Profile applied',
 net_title:'Network is down (outage or whitelist mode?)',net_kept:'working configs kept (not discarded).',net_next:'Next check in',net_body:'Instead of useless scans, the app probes the network every few minutes and reconnects by itself.',net_check:'Check now',power_on:'Connect',power_off:'Disconnect',power_cancel:'Cancel',finding:'Looking for a working config…',open_tools:'Open tools',apply_now:'Apply & reconnect',standby_none:'No standby found yet; press Rescan.',ago:'ago',now:'now',switch:'Switch now',rescan:'Rescan',
-t_switch:'Switch requested',use_btn:'Use',test_btn:'Test',copy_btn:'Copy',copy_tip:'Copy config link',t_testing:'Testing…',t_test_ok:'Healthy:',t_copied:'Config link copied',t_copy_fail:'Copy failed; try again',c_act:'Action',t_using:'Activating…',t_used:'Config activated (pinned)',pin_tip:'Pinned: auto-upgrade will not replace it while it stays healthy',e_not_running:'Connect first',e_not_found:'This config is no longer in the pool',e_busy:'Another selection is in progress',e_failed:'This config did not respond; kept the previous one',t_rescan:'Rescan started',t_conn:'Connecting…',t_disc:'Disconnecting…',
+t_switch:'Switch requested',use_btn:'Use',test_btn:'Test',copy_btn:'Copy',copy_tip:'Copy config link',t_testing:'Testing…',t_test_ok:'Healthy:',t_copied:'Config link copied',t_copy_fail:'Copy failed; try again',c_act:'Action',t_using:'Activating…',t_used:'Config activated (pinned)',pin_tip:'Pinned: auto-upgrade will not replace it while it stays healthy',e_not_running:'Connect first',e_not_found:'This config is no longer in the pool',e_busy:'Another selection is in progress',e_failed:'This config did not respond; kept the previous one',e_not_found_page:'Not found',e_bad_json:'Bad request',e_bad_profile:'Invalid profile',e_lan_off:'LAN sharing is off',t_rescan:'Rescan started',t_conn:'Connecting…',t_disc:'Disconnecting…',
 k_lat:'Latency',k_spd:'Speed',k_rate:'Live traffic',k_vol:'This run',real:'real',conns_n:'active conns',sw_n:'switches',
 route_title:'Traffic route',route_hint:'If the active config drops, these take over in this order',you:'You',internet:'Internet',
 standby_wait:'Preparing standbys…',standby_off:'Standby is off (enable in Settings)',ready:'ready',
@@ -4761,7 +4885,8 @@ let toastT=0;
 function toast(msg){const d=$('toast').firstElementChild;d.textContent=msg;d.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>d.classList.remove('show'),2300);}
 function showPage(n){PAGE=n;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p_'+n));if(n==='stats')loadStats();
  document.querySelectorAll('.nav-i').forEach(b=>{const on=b.getAttribute('data-page')===n;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
- try{history.replaceState(null,'','#'+n);}catch(e){}window.scrollTo(0,0);}
+ try{history.replaceState(null,'','#'+n);}catch(e){}window.scrollTo(0,0);
+ if(n==='tools'&&typeof loadCrash==='function')loadCrash();}
 
 function applyLang(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';
@@ -5102,13 +5227,40 @@ const trb=$('torRefresh');if(trb)trb.addEventListener('click',async()=>{trb.disa
  const dwc=$('dwCopy');
  if(dwc)dwc.addEventListener('click',async()=>{
    const out=$('dwOut');
-   const txt=out&&out.textContent&&out.textContent.trim()&&out.textContent.trim()!==t('dw_running')?out.textContent.trim():'';
+   let txt=out&&out.textContent&&out.textContent.trim()&&out.textContent.trim()!==t('dw_running')?out.textContent.trim():'';
+   if(!txt){try{const rr=await api('/api/doctorwebreport',{});if(rr&&rr.report)txt=rr.report.trim();}catch(e){}}
    const body=txt||((S&&S.log)||[]).filter(x=>/دکتر وب|Winsock|DNS|فایروال|پروکسی|TUN|اینترنت/.test(x)).slice(-14).join('\n');
    if(!body){toast(t('dw_none'));return;}
    const safe=redact(body);
    try{await navigator.clipboard.writeText(safe);toast(t('dw_copied'));}
    catch(e){try{const ta=document.createElement('textarea');ta.value=safe;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(t('dw_copied'));}catch(e2){toast(t('copy_fail'));}}
  });
+ // ---- شروع سریع (فقط بار اول) ----
+ const ob=$('obCard');
+ try{
+   if(ob&&!localStorage.getItem('sb_ob')){
+     ob.hidden=false;
+     const okb=$('obOk');
+     if(okb)okb.addEventListener('click',()=>{try{localStorage.setItem('sb_ob','1');}catch(e){}ob.hidden=true;});
+   }
+ }catch(e){}
+ // ---- خطاهای اخیر (crash.txt) ----
+ const cc=$('crashCopy');
+ async function loadCrash(){
+   const out=$('crashOut');if(!out)return;
+   try{const r=await api('/api/crashlog',{});const txt=(r&&r.report)||'';
+     out.hidden=!txt;out.textContent=txt||t('crash_none');}catch(e){}
+ }
+ if(cc)cc.addEventListener('click',async()=>{
+   const out=$('crashOut');
+   const txt=(out&&out.textContent&&out.textContent.trim())||'';
+   const body=txt&&txt!==t('crash_none')?txt:'';
+   if(!body){toast(t('crash_none'));return;}
+   try{await navigator.clipboard.writeText(redact(body));toast(t('dw_copied'));}
+   catch(e){try{const ta=document.createElement('textarea');ta.value=redact(body);document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(t('dw_copied'));}catch(e2){toast(t('copy_fail'));}}
+ });
+ const _sp=showPage;
+ showPage=function(n){_sp(n);if(n==='tools')loadCrash();};
  $('switchBtn').addEventListener('click',e=>act('/api/switch','t_switch',e.currentTarget));
  $('rescanBtn').addEventListener('click',e=>act('/api/rescan','t_rescan',e.currentTarget));
  $('netCheck').addEventListener('click',e=>act('/api/rescan','t_rescan',e.currentTarget));
@@ -5303,6 +5455,12 @@ class Dash:
                     except Exception:
                         code, obj = 500, {"error": "internal"}
                     await self.send_json(w, obj, code)
+                elif gui and path == "/api/crashlog":
+                    try:
+                        txt = (HOME / "crash.txt").read_text(encoding="utf-8", errors="ignore")
+                    except OSError:
+                        txt = ""
+                    await self.send_json(w, {"report": txt[-20000:]})
                 elif gui and path == "/api/stats":
                     await self.send_json(w, self.m.stats_report())
                 elif gui and path == "/api/settings":
@@ -5316,7 +5474,7 @@ class Dash:
                     else:
                         await self.send_json(w, HIST.query(span))
                 else:
-                    await self.send(w, 404, "text/plain", b"not found")
+                    await self.send_json(w, {"error": "not_found"}, 404)
             elif method == "POST":
                 if h.get("x-sb") != "1":
                     await self.send(w, 403, "text/plain", b"forbidden")
@@ -5342,7 +5500,7 @@ class Dash:
                         if not isinstance(data, dict):
                             raise ValueError
                     except ValueError:
-                        await self.send_json(w, {"error": "bad json"}, 400)
+                        await self.send_json(w, {"error": "bad_json"}, 400)
                     else:
                         code, obj = await self.m.api(path[5:], data)
                         await self.send_json(w, obj, code)
@@ -8528,6 +8686,12 @@ class Supervisor:
     async def api(self, name: str, data: dict) -> tuple:
         if name == "stats":                       # پنل صفحه‌ی «آمار» را با POST /api/stats می‌خواند
             return 200, self.stats_report()
+        if name == "doctorwebreport":             # گزارش کاملِ آخرین اجرای دکتر وب (برای دکمه‌ی کپی)
+            try:
+                txt = (HOME / "doctor-web.txt").read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                txt = ""
+            return 200, {"report": txt[-20000:]}
         if name == "profile":
             prof = data.get("name")
             if prof not in ("speed", "secure", "censored", "paranoid"):

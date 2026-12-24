@@ -207,7 +207,8 @@ class TestEnsureXray(TmpHome):
                 mock.patch.object(sb, "find_local_archive", lambda pat: None), \
                 mock.patch.object(sb.platform, "system", return_value="Linux"), \
                 mock.patch.object(sb.platform, "machine", return_value="x86_64"), \
-                mock.patch.object(sb.shutil, "which", return_value=None):
+                mock.patch.object(sb.shutil, "which", return_value=None), \
+                mock.patch.object(sb, "_EXE_SUFFIX_OVERRIDE", "", create=True):
             return run(sb.ensure_xray(Args(), True)), net
 
     def _url(self):
@@ -272,6 +273,8 @@ class TestEnsureGeo(TmpHome):
 class TestEnsureSingbox(TmpHome):
     def _run(self, digest):
         z = make_zip({"sing-box-1.0.0-linux-amd64/sing-box": b"SB"})
+        # نام فایل اجرایی داخل بسته در تست‌های لینوکسی «sing-box» است؛ روی ویندوز هم همان باید جست‌وجو شود
+        os_name_patch = mock.patch.object(sb, "_EXE_SUFFIX_OVERRIDE", "", create=True)
         api = json.dumps({"assets": [{"name": "sing-box-1.0.0-linux-amd64.zip",
                                       "browser_download_url": "https://dl/x.zip", **({"digest": digest(z)} if digest else {})}]})
         net = FakeNet({sb.SINGBOX_API: (200, api.encode()), "https://dl/x.zip": (200, z)})
@@ -282,7 +285,7 @@ class TestEnsureSingbox(TmpHome):
                 mock.patch.object(sb, "find_local_archive", lambda pat: None), \
                 mock.patch.object(sb.platform, "system", return_value="Linux"), \
                 mock.patch.object(sb.platform, "machine", return_value="x86_64"), \
-                mock.patch.object(sb.shutil, "which", return_value=None):
+                mock.patch.object(sb.shutil, "which", return_value=None), os_name_patch:
             return run(sb.ensure_singbox(Args(), True))
 
     def test_good_digest(self):
@@ -308,6 +311,7 @@ FAKE_GSETTINGS = textwrap.dedent("""\
 """)
 
 
+@unittest.skipUnless(sys.platform != "win32", "فقط لینوکس/مک: gsettings واقعی لازم است")
 class TestLinuxProxyRestore(TmpHome):
     def setUp(self):
         super().setUp()
@@ -455,6 +459,7 @@ FAKE_NETWORKSETUP = textwrap.dedent("""\
 """)
 
 
+@unittest.skipUnless(sys.platform != "win32", "فقط لینوکس/مک: gsettings واقعی لازم است")
 class TestMacProxyRestore(TmpHome):
     def setUp(self):
         super().setUp()
@@ -2119,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2258,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
 
 
 class TestV318Rules(TmpHome):
@@ -2875,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
 
 
 
@@ -3199,7 +3204,8 @@ class TestV314Download(TmpHome):
         with mock.patch.object(sb, "http_get", boom), \
                 mock.patch.object(sb.platform, "system", return_value="Linux"), \
                 mock.patch.object(sb.platform, "machine", return_value="x86_64"), \
-                mock.patch.object(sb.shutil, "which", return_value=None):
+                mock.patch.object(sb.shutil, "which", return_value=None), \
+                mock.patch.object(sb, "_EXE_SUFFIX_OVERRIDE", "", create=True):
             p = run(sb.ensure_singbox(Args(), True))
         self.assertEqual(Path(p).read_bytes(), b"SBX")
 
@@ -3238,7 +3244,8 @@ class TestV314XrayLocal(TmpHome):
     def _env(self):
         return (mock.patch.object(sb.platform, "system", return_value="Linux"),
                 mock.patch.object(sb.platform, "machine", return_value="x86_64"),
-                mock.patch.object(sb.shutil, "which", return_value=None))
+                mock.patch.object(sb.shutil, "which", return_value=None),
+                mock.patch.object(sb, "_EXE_SUFFIX_OVERRIDE", "", create=True))
 
     def test_local_archive_with_browser_suffix_and_geo_kept(self):
         z = make_zip({"xray": b"XB", "geoip.dat": b"GENERIC", "geosite.dat": b"GENERIC"})
@@ -3246,17 +3253,17 @@ class TestV314XrayLocal(TmpHome):
         (self.home / "geoip.dat").write_bytes(b"IRAN")            # فهرست ایرانی موجود نباید پاک شود
         def boom(*a, **k):
             raise AssertionError("network used")
-        e1, e2, e3 = self._env()
-        with mock.patch.object(sb, "http_get", boom), mock.patch.object(sb, "download_resumable", boom), e1, e2, e3:
+        e1, e2, e3, e4 = self._env()
+        with mock.patch.object(sb, "http_get", boom), mock.patch.object(sb, "download_resumable", boom), e1, e2, e3, e4:
             p = run(sb.ensure_xray(Args(), True))
         self.assertEqual(Path(p).read_bytes(), b"XB")
         self.assertEqual((self.home / "geoip.dat").read_bytes(), b"IRAN")
         self.assertEqual((self.home / "geosite.dat").read_bytes(), b"GENERIC")
 
     def test_failure_message_mentions_downloads(self):
-        e1, e2, e3 = self._env()
+        e1, e2, e3, e4 = self._env()
         with mock.patch.object(sb, "download_resumable", lambda *a, **k: (None, "HTTP 503")), \
-                mock.patch.object(sb, "find_local_archive", lambda pat: None), e1, e2, e3:
+                mock.patch.object(sb, "find_local_archive", lambda pat: None), e1, e2, e3, e4:
             with self.assertRaises(sb.EngineError) as cm:
                 run(sb.ensure_xray(Args(), True))
         self.assertIn("Downloads", str(cm.exception))
@@ -3269,7 +3276,8 @@ class TestV314Dll(TmpHome):
         (self.home / "sing-box-1.14.4-linux-amd64.zip").write_bytes(z)
         with mock.patch.object(sb.platform, "system", return_value="Linux"), \
                 mock.patch.object(sb.platform, "machine", return_value="x86_64"), \
-                mock.patch.object(sb.shutil, "which", return_value=None):
+                mock.patch.object(sb.shutil, "which", return_value=None), \
+                mock.patch.object(sb, "_EXE_SUFFIX_OVERRIDE", "", create=True):
             p = run(sb.ensure_singbox(Args(), True))
         self.assertEqual((self.home / "libcronet.dll").read_bytes(), b"DLL")
         self.assertEqual(Path(p).read_bytes(), b"EXE")
@@ -3913,3 +3921,74 @@ class TestV334ExeSmoke(unittest.TestCase):
         with open(sb.__file__, encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn('path == "/api/lanqr"', src)
+
+
+class TestV335OnboardingAndErrors(unittest.TestCase):
+    """شروع سریع، خطاهای اخیر، گزارش دکتر وب، و چرخش لاگ."""
+
+    def test_quick_start_card_and_keys(self):
+        self.assertIn('id="obCard"', sb.PAGE)
+        self.assertIn('id="obOk"', sb.PAGE)
+        for k in ("ob_t", "ob_1", "ob_2", "ob_3", "ob_got"):
+            self.assertGreaterEqual(sb.PAGE.count(k + ":"), 2, k)
+        self.assertIn("sb_ob", sb.PAGE)                  # فقط بار اول نشان داده می‌شود
+
+    def test_crash_card_and_endpoint(self):
+        self.assertIn('id="crashCard"', sb.PAGE)
+        self.assertIn('id="crashCopy"', sb.PAGE)
+        self.assertIn('"/api/crashlog"', open(sb.__file__, encoding="utf-8").read())
+        for k in ("errt", "crash_none", "crash_copy"):
+            self.assertGreaterEqual(sb.PAGE.count(k + ":"), 2, k)
+
+    def test_doctor_web_report_file_and_api(self):
+        with tempfile.TemporaryDirectory() as d:
+            h = Path(d)
+            with mock.patch.object(sb, "HOME", h):
+                sb.doctor_web()
+                self.assertTrue((h / "doctor-web.txt").exists())
+            with mock.patch.object(sb, "HOME", h):
+                code, obj = run(sb.Supervisor.api(self._sup(), "doctorwebreport", {}))
+            self.assertEqual(code, 200)
+            self.assertIn("دکتر وب", obj["report"])
+
+    def _sup(self):
+        return object.__new__(sb.Supervisor)
+
+    def test_doctor_web_has_extra_steps(self):
+        src = open(sb.__file__, encoding="utf-8").read()
+        for needle in ("winhttp", "AutoDetect", "admin=enable", "advfirewall"):
+            self.assertIn(needle, src, needle)
+
+    def test_log_rotation(self):
+        with tempfile.TemporaryDirectory() as d:
+            lf = Path(d) / "s.log"
+            with mock.patch.object(sb, "LOGFILE", lf), mock.patch.object(sb, "LOGFILE_MAX", 200), \
+                    mock.patch.object(sb, "_LOGFILE_SIZE", -1):
+                for i in range(40):
+                    sb.log("x" * 40)
+            self.assertTrue((Path(d) / "s.log.1").exists())
+            self.assertLess(lf.stat().st_size, 400)
+
+
+class TestV335PageEndpoints(unittest.TestCase):
+    """هر /api/... که صفحه صدا می‌زند باید در مسیریابی سرور هندل شود."""
+
+    def test_all_page_api_paths_routed(self):
+        src = open(sb.__file__, encoding="utf-8").read()
+        used = set(_re.findall(r"api\('(/api/[a-z_]+)'", sb.PAGE))
+        # مسیرهایی که در خودِ هندلر به‌صورت رشته‌ی مجزا نیستند (در شرط‌های چندتایی یا پیشوندی)
+        special = {"/api/switch", "/api/rescan", "/api/history", "/api/pin"}
+        # بقیه‌ی مسیرها به Supervisor.api(name, data) می‌روند؛ پس نامِ بدون /api/ باید در api() باشد
+        m = _re.search(r"    async def api\(self, name: str, data: dict\)", src)
+        self.assertIsNotNone(m)
+        body = src[m.start():]
+        body = body[:body.find("\n    def ", 10)]
+        names = set(_re.findall(r'name == "([a-z_]+)"', body))
+        for grp in _re.findall(r'name in \(([^)]*)\)', body):
+            names |= set(_re.findall(r'"([a-z_]+)"', grp))
+        missing = [p for p in used - special if f'"{p}"' not in src and p[5:] not in names]
+        self.assertEqual(missing, [])
+
+    def test_unknown_get_returns_json_404(self):
+        src = open(sb.__file__, encoding="utf-8").read()
+        self.assertIn('{"error": "not_found"}, 404', src)
