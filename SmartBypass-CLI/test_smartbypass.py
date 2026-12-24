@@ -4023,3 +4023,35 @@ class TestV337ThemeSaved(unittest.TestCase):
         self.assertIn('id="s_theme"', sb.PAGE)
         self.assertIn("setThemePref", sb.PAGE)
         self.assertIn("set_theme", sb.PAGE)
+
+
+class TestV337InstallerAssets(unittest.TestCase):
+    """فایل‌های زبان و تنظیمات نصب‌کننده سر جایشان هستند و تم در صفحه‌ی تنظیمات هست."""
+
+    def test_iss_has_languages_and_theme_page(self):
+        p = Path(__file__).parent / "BUILD-EXE" / "smartbypass.iss"
+        if not p.exists():
+            self.skipTest("BUILD-EXE not in this tree")
+        t = p.read_text(encoding="utf-8")
+        self.assertIn('Name: "persian"; MessagesFile: "Persian.isl"', t)
+        self.assertIn('Name: "english"; MessagesFile: "compiler:Default.isl,EnglishMessages.isl"', t)
+        self.assertIn("WizardStyle=modern dynamic", t)
+        self.assertIn("ThemePage", t)
+        self.assertIn("SmartBypassInstaller.ini", t)
+
+    def test_persian_isl_is_complete(self):
+        d = Path(__file__).parent / "BUILD-EXE"
+        if not d.exists():
+            self.skipTest("BUILD-EXE not in this tree")
+        fa = (d / "Persian.isl").read_text(encoding="utf-8")
+        en = (d / "EnglishMessages.isl").read_text(encoding="utf-8")
+        self.assertIn("LanguageName=فارسی", fa)
+        for k in ("ThemeTitle", "ThemeLight", "ThemeDark", "ThemeAuto"):
+            self.assertIn(k + "=", fa)
+            self.assertIn(k + "=", en)
+        self.assertNotIn("[CustomMessagesApp]", fa)
+
+    def test_page_theme_select_and_i18n(self):
+        for k in ("set_theme", "h_theme"):
+            self.assertIn(k + ":", sb.PAGE)
+        self.assertIn('id="s_theme"', sb.PAGE)

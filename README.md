@@ -4,10 +4,10 @@
 
 ### فیلترشکنی که خودش فکر می‌کند، خودش وصل می‌شود، و اگر خرابکاری کند — خودش هم درستش می‌کند 😅
 
-**نسخه‌ی ۳.۳۷** · ۳۰۸ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
+**نسخه‌ی ۳.۳۷** · ۳۱۱ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
 
 [![نسخه](https://img.shields.io/badge/version-3.37-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.37)
-[![تست](https://img.shields.io/badge/tests-308-2ea043?style=flat-square)](#-تست‌ها)
+[![تست](https://img.shields.io/badge/tests-311-2ea043?style=flat-square)](#-تست‌ها)
 [![پایتون](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![پلتفرم](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-%F0%9F%90%A7-555?style=flat-square)](#-اجرا)
 
@@ -201,7 +201,7 @@ python smartbypass.py --doctor-web
 python -m unittest test_smartbypass
 ```
 
-۳۰۸ تست — همه سبز (۵ تستِ لینوکس/مک روی ویندوز skip می‌شوند چون `gsettings` و `networksetup` روی ویندوز وجود ندارد).
+۳۱۱ تست — همه سبز (۵ تستِ لینوکس/مک روی ویندوز skip می‌شوند چون `gsettings` و `networksetup` روی ویندوز وجود ندارد).
 
 ---
 
@@ -211,7 +211,7 @@ python -m unittest test_smartbypass
 SmartBypass/
 ├── SmartBypass-CLI/        # نسخه‌ی خط فرمان
 │   ├── smartbypass.py      # کل برنامه در یک فایل
-│   ├── test_smartbypass.py # ۳۰۸ تست
+│   ├── test_smartbypass.py # ۳۱۱ تست
 │   ├── SmartBypass-CLI.bat
 │   ├── install-linux.sh
 │   ├── install-termux.sh
