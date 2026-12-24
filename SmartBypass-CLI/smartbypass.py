@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.45"
+VERSION = "3.46"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -8937,6 +8937,63 @@ def mine_read_split() -> tuple:
     return mine, subs
 
 
+UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}_is1"
+
+
+def uninstall_reg_info(exe_dir: Optional[str] = None) -> dict:
+    """اطلاعات ردیف «Programs and Features» برای SmartBypass (کنترل‌پنل ویندوز).
+
+    اگر نصب‌کننده (Inno Setup) کلید Uninstall را ننوشته باشد یا ناقص باشد، برنامه خودش
+    آن را کامل می‌کند تا حذف از کنترل‌پنل همیشه کار کند.
+    """
+    d = exe_dir or str(Path(sys.executable).resolve().parent)
+    return {
+        "DisplayName": "SmartBypass",
+        "DisplayVersion": VERSION,
+        "Publisher": "SmartBypass",
+        "DisplayIcon": str(Path(d) / "SmartBypass.exe") + ",0",
+        "InstallLocation": d,
+        "UninstallString": str(Path(d) / "unins000.exe"),
+        "QuietUninstallString": str(Path(d) / "unins000.exe") + " /SILENT",
+        "URLInfoAbout": "https://github.com/cloudlocki9020/SmartBypass",
+        "NoModify": 1,
+        "NoRepair": 1,
+    }
+
+
+def register_uninstall(exe_dir: Optional[str] = None) -> bool:
+    """اگر SmartBypass با نصب‌کننده نصب شده و ردیف Uninstall در کنترل‌پنل نیست، بسازش.
+
+    فقط وقتی که unins000.exe کنار exe باشد (نصب واقعی) کار می‌کند؛ نسخه‌ی پرتابل دست نمی‌خورد.
+    """
+    if os.name != "nt":
+        return False
+    info = uninstall_reg_info(exe_dir)
+    unins = Path(info["UninstallString"])
+    if not unins.is_file():
+        return False
+    try:
+        import winreg
+    except Exception:
+        return False
+    try:
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, 0, winreg.KEY_READ) as k:
+                winreg.QueryValueEx(k, "DisplayName")
+                return True          # از قبل هست
+        except OSError:
+            pass
+        with winreg.CreateKeyEx(winreg.HKEY_LOCAL_MACHINE, UNINSTALL_KEY, 0,
+                                winreg.KEY_WRITE | winreg.KEY_WOW64_64KEY) as k:
+            for name, val in info.items():
+                winreg.SetValueEx(k, name, 0,
+                                  winreg.REG_DWORD if isinstance(val, int) else winreg.REG_SZ, val)
+        return True
+    except Exception as e:
+        log_exc("register_uninstall", e)
+        return False
+
+
 def _tray_badge(im, on: bool, size: int = 64):
     """یک نقطه‌ی رنگیِ وضعیت گوشه‌ی آیکون تری: سبز = وصل، خاکستری = قطع.
 
@@ -9248,6 +9305,10 @@ async def gui_main(a) -> None:
         log(f"⚠ پورت پنل {port0} مشغول بود؛ از {port} استفاده شد")
     a.dash_port = port
     write_panel_info(port)
+    try:                                        # ردیف حذف در کنترل‌پنل ویندوز همیشه موجود باشد
+        register_uninstall()
+    except Exception as e:
+        log_exc("register_uninstall", e)
     url = f"http://127.0.0.1:{port}/"
     log(f"🖥 پنل گرافیکی: {url}")
     if not a.no_browser:

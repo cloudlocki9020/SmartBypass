@@ -4,10 +4,10 @@
 
 ### فیلترشکنی که خودش فکر می‌کند، خودش وصل می‌شود، و اگر خرابکاری کند — خودش هم درستش می‌کند 😅
 
-**نسخه‌ی ۳.۴۵** · ۳۵۰ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
+**نسخه‌ی ۳.۴۶** · ۳۵۴ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
 
-[![نسخه](https://img.shields.io/badge/version-3.45-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.45)
-[![تست](https://img.shields.io/badge/tests-350-2ea043?style=flat-square)](#-تست‌ها)
+[![نسخه](https://img.shields.io/badge/version-3.46-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.46)
+[![تست](https://img.shields.io/badge/tests-354-2ea043?style=flat-square)](#-تست‌ها)
 [![پایتون](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![پلتفرم](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-%F0%9F%90%A7-555?style=flat-square)](#-اجرا)
 
@@ -61,12 +61,12 @@ SmartBypass-CLI\SmartBypass-CLI.bat
 ### نصب‌کننده‌ی ویندوز (توصیه‌شده)
 
 ```bat
-SmartBypass-Setup-3.45.exe
+SmartBypass-Setup-3.46.exe
 ```
 
 نصب‌کننده با **فارسی/انگلیسی** و **تم روشن/تیره** می‌آید؛ زبان و تمی که انتخاب کنید ذخیره می‌شود و خود برنامه هم با همان زبان و تم باز می‌شود. میان‌بر دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده‌ی کامل (که قوانین kill switch و وظیفه‌ی زمان‌بندی را هم پاک می‌کند) دارد.
 
-> 🔽 از صفحه‌ی [Releases](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.45) بگیرید: `SmartBypass-Setup-3.45.exe` (نصب‌کننده) یا `SmartBypass-v3.45.zip` (سورس + CLI).
+> 🔽 از صفحه‌ی [Releases](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.46) بگیرید: `SmartBypass-Setup-3.46.exe` (نصب‌کننده) یا `SmartBypass-v3.46.zip` (سورس + CLI).
 
 ### لینوکس / مک
 
@@ -202,6 +202,7 @@ python smartbypass.py --doctor-web
 | v3.43 | منوی تری دوزبانه (فارسی/انگلیسی) و هم‌گام با زبان برنامه |
 | v3.44 | لوگو و آیکون تازه‌ی برنامه (سنجاب مهربان!) در پنل، تری، exe و نصب‌کننده |
 | v3.45 | خطایابی: پین/رمز LAN در فایل پشتیبان رمزنگاری می‌شود؛ بدنه‌ی نامعتبر API دیگر کرش نمی‌کند (۴۰۰)؛ /api/mine لیست لینک هم می‌پذیرد |
+| v3.46 | ردیف حذف SmartBypass در «برنامه‌ها و ویژگی‌ها»ی کنترل‌پنل ویندوز (آیکون، نسخه، حذف بی‌صدا) — و اگر نبود، خود برنامه می‌سازدش |
 
 ---
 
@@ -270,6 +271,6 @@ SmartBypass/
 
 **ساخته‌شده با ☕ قهوه و کمی بی‌اعصابی از دست ویندوز**
 
-[⬇️ دانلود نسخه‌ی ۳.۴۵](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.45)
+[⬇️ دانلود نسخه‌ی ۳.۴۶](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.46)
 
 </div>

@@ -1,7 +1,7 @@
 ; Inno Setup 6 — نصب‌کننده‌ی SmartBypass (پس از build-exe.bat)
 ; UI: فارسی/انگلیسی + تم روشن/تیره (Inno Setup 6.7+) + ذخیره‌ی انتخاب‌ها و انتقال به خود برنامه
 #define AppName "SmartBypass"
-#define AppVersion "3.45"
+#define AppVersion "3.46"
 #define AppExe "SmartBypass.exe"
 
 [Setup]
@@ -49,6 +49,20 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 [Run]
 Filename: "schtasks.exe"; Parameters: "/Create /TN SmartBypass /TR ""\""{app}\{#AppExe}\"" --no-browser"" /SC ONLOGON /RL HIGHEST /F"; Flags: runhidden; Tasks: autostart
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+; --- کنترل‌پنل ویندوز: ردیف «SmartBypass» در Programs and Features با آیکون و نسخه ---
+; (Inno خودش کلید Uninstall را می‌سازد؛ این‌ها فقط نمایش را کامل می‌کنند)
+[Registry]
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "DisplayVersion"; ValueData: "{#AppVersion}"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "DisplayIcon"; ValueData: "{app}\{#AppExe},0"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "Publisher"; ValueData: "SmartBypass"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "InstallLocation"; ValueData: "{app}"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "UninstallString"; ValueData: """{uninstallexe}"""
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "QuietUninstallString"; ValueData: """{uninstallexe}"" /SILENT"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: string; ValueName: "URLInfoAbout"; ValueData: "https://github.com/cloudlocki9020/SmartBypass"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: dword; ValueName: "NoModify"; ValueData: "1"
+Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}}_is1"; ValueType: dword; ValueName: "NoRepair"; ValueData: "1"
 
 [UninstallRun]
 Filename: "taskkill.exe"; Parameters: "/IM {#AppExe} /F"; Flags: runhidden; RunOnceId: "KillApp"

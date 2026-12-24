@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45", "3.46"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45", "3.46"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45", "3.46"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43", "3.44", "3.45", "3.46"))
 
 
 
@@ -4480,3 +4480,32 @@ class TestV345ApiRobustness(unittest.TestCase):
         sup = self._sup()
         code, obj = run(sup.api("mine", {"clear": True}))
         self.assertEqual((code, obj["items"]), (200, []))
+
+
+class TestV346ControlPanelUninstall(unittest.TestCase):
+    """v3.46: ردیف حذف SmartBypass در «برنامه‌ها و ویژگی‌ها»ی کنترل‌پنل ویندوز."""
+
+    def test_reg_info_fields(self):
+        info = sb.uninstall_reg_info(r"C:\Program Files\SmartBypass")
+        self.assertEqual(info["DisplayName"], "SmartBypass")
+        self.assertEqual(info["DisplayVersion"], sb.VERSION)
+        self.assertTrue(info["DisplayIcon"].endswith("SmartBypass.exe,0"))
+        self.assertTrue(info["UninstallString"].endswith("unins000.exe"))
+        self.assertTrue(info["QuietUninstallString"].endswith("unins000.exe /SILENT"))
+        self.assertEqual((info["NoModify"], info["NoRepair"]), (1, 1))
+        self.assertIn("github.com", info["URLInfoAbout"])
+
+    def test_key_name_matches_installer_appid(self):
+        self.assertIn("{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}_is1", sb.UNINSTALL_KEY)
+        src = open(os.path.join(os.path.dirname(sb.__file__), "BUILD-EXE", "smartbypass.iss"),
+                   encoding="utf-8").read()
+        self.assertIn("{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11", src)   # AppId (در iss با {{ فرار داده شده)
+        self.assertIn("UninstallString", src)
+        self.assertIn("DisplayVersion", src)
+
+    def test_portable_copy_is_not_registered(self):
+        self.assertFalse(sb.register_uninstall(r"C:\no-such-dir-smartbypass"))
+
+    def test_startup_calls_register_uninstall(self):
+        src = open(sb.__file__, encoding="utf-8").read()
+        self.assertIn("register_uninstall()", src)
