@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.37"
+VERSION = "3.38"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -5468,6 +5468,8 @@ class Dash:
                     except OSError:
                         txt = ""
                     await self.send_json(w, {"report": txt[-20000:]})
+                elif gui and path == "/api/nt":          # نام قدیمیِ /api/status در بعضی کلاینت‌ها
+                    await self.send_json(w, self.m.status())
                 elif gui and path == "/api/stats":
                     await self.send_json(w, self.m.stats_report())
                 elif gui and path == "/api/settings":
@@ -5501,6 +5503,8 @@ class Dash:
                 elif path in ("/api/switch", "/api/rescan"):
                     self.m.spawn(self.m.manual_switch() if path == "/api/switch" else getattr(self.m, "rescan", self.m.scan)(6))
                     await self.send_json(w, {"ok": True})
+                elif gui and path == "/api/nt":          # نام قدیمیِ /api/status؛ پنل با POST صدا می‌زند
+                    await self.send_json(w, self.m.status())
                 elif gui and path.startswith("/api/"):
                     try:
                         data = json.loads(body or b"{}")
@@ -8725,6 +8729,13 @@ class Supervisor:
             return 200, {"report": txt[-20000:]}
         if name == "profile":
             prof = data.get("name")
+            # نام پروفایل‌های تنظیمات هم پذیرفته می‌شود تا /api/profile با هر دو نام‌گذاری کار کند
+            if prof in ("balanced", "gaming", "download", "stable"):
+                cfg = load_config()
+                cfg["profile"] = prof
+                save_config(cfg)
+                log(f"🎯 پروفایل اعمال شد: {prof}")
+                return 200, {"ok": True}
             if prof not in ("speed", "secure", "censored", "paranoid"):
                 return 400, {"error": "bad_profile"}
             cfg = load_config()
@@ -8874,10 +8885,14 @@ class Supervisor:
                     self.bp.spawn(self.bp.add_mine())
             return 200, {"ok": True, "added": added, "invalid": invalid, **self.mine_list()}
         if name == "tool":
-            if data.get("name") not in ("doctor", "update_xray", "install_singbox", "leaktest", "install_tor"):
-                return 400, {"error": "unknown tool"}
-            self.spawn(self.run_tool(data["name"]))
-            return 200, {"ok": True}
+            tname = data.get("name")
+            if tname in ("doctor", "update_xray", "install_singbox", "leaktest", "install_tor", "tor_refresh"):
+                self.spawn(self.run_tool(tname))
+                return 200, {"ok": True}
+            if tname == "tor":                     # برخی کلاینت‌ها نام ابزار را «tor» می‌فرستند
+                self.spawn(self.run_tool("tor_refresh"))
+                return 200, {"ok": True}
+            return 400, {"error": "unknown tool"}
         if name == "quit":
             self.quitting = True
             self.quit_event.set()
