@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.31"
+VERSION = "3.32"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -4389,6 +4389,7 @@ pre#toolOut{direction:ltr;text-align:left;font-size:12px;max-height:300px;overfl
     <div class="card-h"><svg class="i h-ic" aria-hidden="true"><use href="#i-stethoscope"/></svg><h2 data-i18n="dw_t"></h2><span class="hint" data-i18n="dw_hint"></span></div>
     <p class="muted small" style="margin:0 0 10px" data-i18n="dw_p"></p>
     <button id="dwBtn" class="primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="dw_btn"></span></button>
+    <button id="dwCopy" class="ghost"><svg class="i"><use href="#i-copy"/></svg><span data-i18n="dw_copy"></span></button>
     <div id="dwOut" class="small" dir="auto" style="margin-top:10px;white-space:pre-wrap;font-family:var(--mono);line-height:1.7" hidden></div>
   </div>
 
@@ -4619,6 +4620,7 @@ const TR={
 fa:{st_running:'متصل',st_starting:'در حال اتصال…',st_stopping:'در حال قطع…',st_stopped:'قطع',st_error:'خطا',degraded:'کیفیت کاهش‌یافته',
 nav_dash:'داشبورد',nav_cfg:'کانفیگ‌ها',nav_set:'تنظیمات',nav_log:'لاگ',nav_tools:'ابزارها',nav_stats:'آمار',
 stats_down:'کل دریافت',stats_lat:'میانگین تأخیر',stats_sp:'میانگین سرعت',stats_leak:'آخرین آزمون نشت',stats_days:'۷ روز گذشته',stats_empty:'هنوز داده‌ای نیست',
+dw_copy:'کپی گزارش دکتر وب',dw_copied:'گزارش دکتر وب کپی شد',dw_none:'هنوز گزارشی نیست؛ اول «دکتر وب» را بزنید',
 dw_t:'دکتر وب',dw_hint:'تعمیر خودکار شبکه با یک کلیک',dw_p:'اگر اینترنت ویندوز قطع شده یا فایروال/DNS/پروکسی خراب شده، این دکمه همه‌چیز را به حالت اولیه برمی‌گرداند و اینترنت را دوباره وصل می‌کند.',dw_btn:'دکتر وب — تعمیر و اتصال مجدد',dw_running:'در حال تعمیر…',dw_done:'دکتر وب تمام شد',dw_err:'خطا در دکتر وب',
 prof_t:'پروفایل‌های آماده',prof_hint:'یک کلیک: تنظیمات ترافیک، Tor و امنیت را هم‌زمان می‌گذارد',prof_speed:'حداکثر سرعت',prof_secure:'حداکثر امنیت',prof_censored:'شبکه‌ی فیلترشده',prof_paranoid:'پارانویا (بدون نشت)',prof_applied:'پروفایل اعمال شد',
 net_title:'ارتباط شبکه مختل است (قطعی یا لیست‌سفید؟)',net_kept:'کانفیگ سالم حفظ شد و دور ریخته نمی‌شود.',net_next:'بررسی بعدی تا',net_body:'به‌جای اسکنِ بی‌فایده، برنامه هر چند دقیقه شبکه را می‌سنجد و خودش دوباره وصل می‌شود.',net_check:'بررسی الان',power_on:'اتصال فوری',power_off:'قطع اتصال',power_cancel:'لغو اتصال',finding:'در حال یافتن کانفیگ سالم…',open_tools:'باز کردن ابزارها',apply_now:'اعمال و اتصال دوباره',standby_none:'هنوز آماده‌باشی پیدا نشد؛ «اسکن مجدد» را بزنید.',ago:'پیش',now:'اکنون',switch:'سوئیچ دستی',rescan:'اسکن مجدد',
@@ -4660,6 +4662,7 @@ th_auto:'تم: خودکار',th_light:'تم: روشن',th_dark:'تم: تیره'}
 en:{st_running:'Connected',st_starting:'Connecting…',st_stopping:'Disconnecting…',st_stopped:'Disconnected',st_error:'Error',degraded:'degraded quality',
 nav_dash:'Dashboard',nav_cfg:'Configs',nav_set:'Settings',nav_log:'Log',nav_tools:'Tools',nav_stats:'Stats',
 stats_down:'Total download',stats_lat:'Avg latency',stats_sp:'Avg speed',stats_leak:'Last leak test',stats_days:'Last 7 days',stats_empty:'No data yet',
+dw_copy:'Copy Web Doctor report',dw_copied:'Web Doctor report copied',dw_none:'No report yet; press Web Doctor first',
 dw_t:'Web Doctor',dw_hint:'One-click network repair',dw_p:'If Windows lost its internet or the firewall/DNS/proxy got messed up, this button resets everything to a clean state and restores normal internet.',dw_btn:'Web Doctor — repair & reconnect',dw_running:'Repairing…',dw_done:'Web Doctor finished',dw_err:'Web Doctor error',
 prof_t:'Quick profiles',prof_hint:'One click: sets traffic, Tor and security settings together',prof_speed:'Max speed',prof_secure:'Max security',prof_censored:'Censored network',prof_paranoid:'Paranoid (no leaks)',prof_applied:'Profile applied',
 net_title:'Network is down (outage or whitelist mode?)',net_kept:'working configs kept (not discarded).',net_next:'Next check in',net_body:'Instead of useless scans, the app probes the network every few minutes and reconnects by itself.',net_check:'Check now',power_on:'Connect',power_off:'Disconnect',power_cancel:'Cancel',finding:'Looking for a working config…',open_tools:'Open tools',apply_now:'Apply & reconnect',standby_none:'No standby found yet; press Rescan.',ago:'ago',now:'now',switch:'Switch now',rescan:'Rescan',
@@ -5070,6 +5073,16 @@ const trb=$('torRefresh');if(trb)trb.addEventListener('click',async()=>{trb.disa
    }catch(e){toast(t('dw_err'));}
    // نتیجه‌ی گام‌به‌گام در لاگ می‌آید؛ چند ثانیه بعد خروجی را از لاگ بردار
    setTimeout(()=>{try{const lg=(S&&S.log)||[];out.textContent=lg.filter(x=>/دکتر وب|Winsock|DNS|فایروال|پروکسی|TUN|اینترنت/.test(x)).slice(-14).join('\n')||t('dw_done');}catch(e){}dwb.disabled=false;},12000);
+ });
+ const dwc=$('dwCopy');
+ if(dwc)dwc.addEventListener('click',async()=>{
+   const out=$('dwOut');
+   const txt=out&&out.textContent&&out.textContent.trim()&&out.textContent.trim()!==t('dw_running')?out.textContent.trim():'';
+   const body=txt||((S&&S.log)||[]).filter(x=>/دکتر وب|Winsock|DNS|فایروال|پروکسی|TUN|اینترنت/.test(x)).slice(-14).join('\n');
+   if(!body){toast(t('dw_none'));return;}
+   const safe=redact(body);
+   try{await navigator.clipboard.writeText(safe);toast(t('dw_copied'));}
+   catch(e){try{const ta=document.createElement('textarea');ta.value=safe;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(t('dw_copied'));}catch(e2){toast(t('copy_fail'));}}
  });
  $('switchBtn').addEventListener('click',e=>act('/api/switch','t_switch',e.currentTarget));
  $('rescanBtn').addEventListener('click',e=>act('/api/rescan','t_rescan',e.currentTarget));

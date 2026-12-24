@@ -2119,12 +2119,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2258,7 +2258,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
 
 
 class TestV318Rules(TmpHome):
@@ -2875,7 +2875,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
 
 
 
@@ -3849,3 +3849,21 @@ class TestV331DoctorWebCli(unittest.TestCase):
         self.assertTrue(any("دکتر وب" in l for l in lines))
         # پرچم باید در آرگومان‌های خط فرمان ثبت شده باشد
         self.assertTrue(hasattr(sb, "doctor_web"))
+
+
+class TestV332DoctorWebCopy(unittest.TestCase):
+    """v3.32: دکمه‌ی «کپی گزارش دکتر وب» در کارت دکتر وب."""
+
+    def test_copy_button_present_in_dashboard(self):
+        self.assertIn('id="dwCopy"', sb.PAGE)
+        dash = sb.PAGE.split('id="p_dash"')[1].split('id="p_cfg"')[0]
+        self.assertIn('id="dwCopy"', dash)
+        self.assertIn("dwCopy", sb.PAGE)
+
+    def test_copy_i18n_in_both_languages(self):
+        for key in ("dw_copy", "dw_copied", "dw_none"):
+            self.assertGreaterEqual(sb.PAGE.count(key + ":"), 2, key)
+
+    def test_copy_uses_redact_and_clipboard(self):
+        self.assertIn("navigator.clipboard.writeText(safe)", sb.PAGE)
+        self.assertIn("redact(body)", sb.PAGE)
