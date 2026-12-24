@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37"))
 
 
 
@@ -3998,3 +3998,28 @@ class TestV335PageEndpoints(unittest.TestCase):
     def test_unknown_get_returns_json_404(self):
         src = open(sb.__file__, encoding="utf-8").read()
         self.assertIn('{"error": "not_found"}, 404', src)
+
+
+class TestV337ThemeSaved(unittest.TestCase):
+    """تم ظاهری مثل زبان ذخیره می‌شود و در پنل قابل انتخاب است."""
+
+    def test_theme_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(sb, "HOME", Path(d)):
+                out = sb.cfg_from_ui({"theme": "dark"}, {}, 10990)
+                sb.save_config(out)
+                self.assertEqual(sb.ui_settings(sb.load_config())["theme"], "dark")
+                out2 = sb.cfg_from_ui({"theme": "light"}, {}, 10990)
+                sb.save_config(out2)
+                self.assertEqual(sb.ui_settings(sb.load_config())["theme"], "light")
+
+    def test_theme_rejects_junk(self):
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.object(sb, "HOME", Path(d)):
+                with self.assertRaises(ValueError):
+                    sb.cfg_from_ui({"theme": "purple"}, {}, 10990)
+
+    def test_panel_has_theme_select(self):
+        self.assertIn('id="s_theme"', sb.PAGE)
+        self.assertIn("setThemePref", sb.PAGE)
+        self.assertIn("set_theme", sb.PAGE)

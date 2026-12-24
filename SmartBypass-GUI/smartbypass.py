@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.36"
+VERSION = "3.37"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -4642,6 +4642,8 @@ pre#toolOut{direction:ltr;text-align:left;font-size:12px;max-height:300px;overfl
       <label class="set"><span class="lbl"><span data-i18n="set_notify"></span></span><span class="sw"><input type="checkbox" id="s_notify"><i></i></span></label>
       <label class="set"><span class="lbl"><span data-i18n="set_profile"></span><small class="hint" data-i18n="h_profile"></small></span>
         <select id="s_profile"><option value="balanced" data-i18n="pf_balanced"></option><option value="gaming" data-i18n="pf_gaming"></option><option value="download" data-i18n="pf_download"></option><option value="stable" data-i18n="pf_stable"></option></select></label>
+      <label class="set"><span class="lbl"><span data-i18n="set_theme"></span><small class="hint" data-i18n="h_theme"></small></span>
+        <select id="s_theme"><option value="auto" data-i18n="th_auto"></option><option value="light" data-i18n="th_light"></option><option value="dark" data-i18n="th_dark"></option></select></label>
       <label class="set"><span class="lbl"><span data-i18n="set_standby_count"></span><small class="hint" data-i18n="h_standby_count"></small></span><input type="number" min="1" max="4" id="s_standby_count"></label>
       <label class="set"><span class="lbl"><span data-i18n="set_http_port"></span></span><input type="number" min="1024" max="65535" id="s_http_port"></label>
       <label class="set"><span class="lbl"><span data-i18n="set_socks_port"></span></span><input type="number" min="1024" max="65535" id="s_socks_port"></label>
@@ -4806,7 +4808,7 @@ t_doctor:'بررسی سلامت (doctor)',t_leaktest:'تست نشت IP و DNS',t
 td_doctor:'وضعیت شبکه، پورت‌ها، سورس‌ها و فایل‌ها را بررسی می‌کند و گزارشی بدون اطلاعات محرمانه می‌سازد.',tor_t:'شبکه‌ی Tor',tor_method:'نحوه‌ی اتصال',set_tor:'اتصال به شبکه‌ی Tor',h_tor:'مستقل از v2ray؛ با پل‌های خودکار obfs4 / snowflake / webtunnel وصل می‌شود و هر ۶ ساعت پل‌ها را تازه می‌کند',set_tor_transport:'ترنسپورت پل',h_tor_transport:'auto بهترین گزینه را خودش برمی‌گزیند',upd_t:'بروزرسانی برنامه',h_upd:'اگر نشانی مانیفست ذخیره شده باشد، نسخه‌ی جدید با بررسی SHA-256 دانلود و جایگزین می‌شود؛ یک بار اجرای مجدد لازم است.',upd_btn:'بررسی و بروزرسانی',upd_checking:'در حال بررسی…',upd_updated:'به نسخه‌ی {v} بروزرسانی شد؛ یک بار دیگر اجرا کنید',upd_uptodate:'همین حالا جدیدترین نسخه است',upd_fail:'بروزرسانی انجام نشد ({s})',tor_refresh:'دریافت پل تازه',tor_refreshing:'درخواست پل تازه ثبت شد',tor_state:'وضعیت',tor_off:'خاموش',tor_starting:'در حال اتصال',tor_running:'وصل',tor_failed:'خطا',tor_boot:'بوت‌استرپ',tor_via:'ترنسپورت',tor_refresh_in:'تازه‌سازی پل تا',tor_bridges:'پل فعال',tor_relay:'گزارش رله',tor_age:'عمر اتصال',tor_disc:'کنارگذاشته',tor_retry:'تلاش مجدد',tor_src:'منبع پل',eb_live:'وضعیت زنده',tor_not_installed:'Tor نصب نیست (بخش ابزارها)',td_update_xray:'آخرین نسخه‌ی Xray را دانلود و با checksum بررسی می‌کند.',td_install_singbox:'برای کانفیگ‌های Hysteria2 و TUIC لازم است.',t_install_tor:'نصب Tor و ترنسپورت‌ها',td_install_tor:'Tor Expert Bundle رسمی + ترنسپورت‌های obfs4 و snowflake و webtunnel را در ~/.smartbypass/tor نصب می‌کند؛ برای استفاده با --tor یا --tor-only.',
 log:'لاگ',f_all:'همه',f_key:'مهم',copy_log:'کپی لاگ',copied:'لاگ کپی شد (لینک‌ها پوشانده شد)',copy_fail:'کپی نشد',
 quit:'خروج کامل از برنامه',quit_short:'خروج',quit_confirm:'برنامه کاملاً بسته شود؟ (اتصال قطع می‌شود)',closed:'برنامه بسته شد. می‌توانید این پنجره را ببندید.',offline:'ارتباط با برنامه قطع شده است',err_generic:'خطای داخلی برنامه؛ لاگ را ببینید.',
-th_auto:'تم: خودکار',th_light:'تم: روشن',th_dark:'تم: تیره'},
+th_auto:'تم: خودکار',th_light:'تم: روشن',th_dark:'تم: تیره',set_theme:'تم ظاهری',h_theme:'خودکار = هماهنگ با ویندوز; همان تم در اجرای بعدی هم می‌ماند.'},
 en:{st_running:'Connected',st_starting:'Connecting…',st_stopping:'Disconnecting…',st_stopped:'Disconnected',st_error:'Error',degraded:'degraded quality',
 nav_dash:'Dashboard',nav_cfg:'Configs',nav_set:'Settings',nav_log:'Log',nav_tools:'Tools',nav_stats:'Stats',
 stats_down:'Total download',stats_lat:'Avg latency',stats_sp:'Avg speed',stats_leak:'Last leak test',stats_days:'Last 7 days',stats_empty:'No data yet',
@@ -4849,7 +4851,7 @@ t_doctor:'Health check (doctor)',t_leaktest:'IP & DNS leak test',td_leaktest:'Ch
 td_doctor:'Checks network, ports, sources and files, and writes a report with no secrets.',tor_t:'Tor network',tor_method:'Connection method',set_tor:'Connect to the Tor network',h_tor:'Independent of v2ray; connects via automatic obfs4 / snowflake / webtunnel bridges and refreshes them every 6 hours',set_tor_transport:'Bridge transport',h_tor_transport:'auto picks the best option itself',upd_t:'App update',h_upd:'If a manifest URL is saved, a new version is downloaded with SHA-256 verification and swapped in; one restart applies it.',upd_btn:'Check & update',upd_checking:'Checking…',upd_updated:'Updated to {v}; restart to apply',upd_uptodate:'Already the latest version',upd_fail:'Update failed ({s})',tor_refresh:'Fetch fresh bridges',tor_refreshing:'Fresh-bridge request queued',tor_state:'State',tor_off:'Off',tor_starting:'Connecting',tor_running:'Connected',tor_failed:'Failed',tor_boot:'Bootstrap',tor_via:'Transport',tor_refresh_in:'Bridge refresh in',tor_bridges:'Active bridges',tor_relay:'Relay report',tor_age:'Uptime',tor_disc:'discarded',tor_retry:'retries',tor_src:'Bridge source',eb_live:'LIVE',tor_not_installed:'Tor not installed (see Tools)',td_update_xray:'Downloads the latest Xray and verifies its checksum.',td_install_singbox:'Needed for Hysteria2 and TUIC configs.',t_install_tor:'Install Tor & transports',td_install_tor:'Installs the official Tor Expert Bundle plus the obfs4, snowflake and webtunnel transports into ~/.smartbypass/tor; use with --tor or --tor-only.',
 log:'Log',f_all:'All',f_key:'Key',copy_log:'Copy log',copied:'Log copied (links masked)',copy_fail:'Copy failed',
 quit:'Quit completely',quit_short:'Quit',quit_confirm:'Quit the program completely? (the connection will be closed)',closed:'The program has quit. You can close this window.',offline:'Lost connection to the program',err_generic:'Internal error; see the log.',
-th_auto:'Theme: auto',th_light:'Theme: light',th_dark:'Theme: dark'}
+th_auto:'Theme: auto',th_light:'Theme: light',th_dark:'Theme: dark',set_theme:'Appearance',h_theme:'Auto follows Windows; the choice is remembered next time.'}
 };
 let lang='fa',S=null,SETLOADED=false,SETSRV=null,MINEL=false,POLL=true,SET0='',LOGKEY='',NODEKEY='',EVKEY='',LOGF='all',CF='all',QS='',PAGE='dash';const PAGE_VER='@@VER@@';
 const HN=120,hist={lat:[],down:[],spd:[],vol:[]};
@@ -4876,11 +4878,13 @@ function mix(p,parts){p.textContent='';parts.forEach(x=>{if(typeof x==='string')
 
 /* ---------- تم / اعلان / صفحه‌ها ---------- */
 function themePref(){try{return localStorage.getItem('sb_theme')||'auto';}catch(e){return 'auto';}}
+function setThemePref(n,save){try{localStorage.setItem('sb_theme',n);}catch(e){}applyTheme();
+ if(save&&S&&S.gui)api('/api/settings',{settings:{theme:n}}).catch(()=>{});}
 function applyTheme(){const p=themePref();const dark=p==='dark'||(p==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
  const h='#i-'+({auto:'auto',light:'sun',dark:'moon'}[p]);['themeUse','themeUse2'].forEach(i=>$(i).setAttribute('href',h));
  ['themeBtn','themeBtn2'].forEach(i=>{$(i).title=t('th_'+p);$(i).setAttribute('aria-label',t('th_'+p));});}
-function cycleTheme(){const n={auto:'light',light:'dark',dark:'auto'}[themePref()];try{localStorage.setItem('sb_theme',n);}catch(e){}applyTheme();}
+function cycleTheme(){const n={auto:'light',light:'dark',dark:'auto'}[themePref()];setThemePref(n,true);}
 let toastT=0;
 function toast(msg){const d=$('toast').firstElementChild;d.textContent=msg;d.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>d.classList.remove('show'),2300);}
 function showPage(n){PAGE=n;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p_'+n));if(n==='stats')loadStats();
@@ -5086,7 +5090,7 @@ async function copyLog(){const txt=redact(((S&&S.log)||[]).map(plain).join('\n')
  catch(e){try{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast(t('copied'));}catch(e2){toast(t('copy_fail'));}}}
 
 /* ---------- تنظیمات ---------- */
-const BOOLS=['system_proxy','direct_ir','block_ads','tun','kill_switch','standby','only_mine','insecure_ok','singbox','autoconnect','autostart','notify','lan_share','tor'],SELS=['fragment','fp','profile','tor_transport'],RK=['direct','proxy','block','app_proxy','app_direct'],NUMS=['standby_count','min_speed','max_latency','http_port','socks_port','lan_port'];
+const BOOLS=['system_proxy','direct_ir','block_ads','tun','kill_switch','standby','only_mine','insecure_ok','singbox','autoconnect','autostart','notify','lan_share','tor'],SELS=['fragment','fp','profile','tor_transport','theme'],RK=['direct','proxy','block','app_proxy','app_direct'],NUMS=['standby_count','min_speed','max_latency','http_port','socks_port','lan_port'];
 function fillSettings(o){SETSRV=o;
  BOOLS.forEach(k=>{$('s_'+k).checked=!!o[k];});SELS.forEach(k=>{$('s_'+k).value=o[k];});NUMS.forEach(k=>{$('s_'+k).value=o[k];});
  $('s_extra_sources').value=(o.extra_sources||[]).join('\n');$('s_lan_password').value=o.lan_password||'';
@@ -5150,7 +5154,9 @@ function render(s){
  if(gui){
   const tl=Object.entries(s.tools||{}).map(([k,v])=>k+': '+(v.state==='running'?t('tool_running'):v.state)+(v.message?' — '+v.message:''));
   const out=(tl.length?tl.join('\n')+'\n\n':'')+(s.tool_out||'');$('toolOut').textContent=out;$('toolOut').hidden=!out;
-  if(!SETLOADED&&s.settings){SETLOADED=true;fillSettings(s.settings);if(s.settings.lang&&s.settings.lang!==lang){lang=s.settings.lang;applyLang();render(s);}}
+  if(!SETLOADED&&s.settings){SETLOADED=true;fillSettings(s.settings);
+  if(s.settings.lang&&s.settings.lang!==lang){lang=s.settings.lang;applyLang();render(s);}
+  if(s.settings.theme&&s.settings.theme!==themePref()){setThemePref(s.settings.theme,false);}}
  }
 }
 /* تاریخچه‌ی ۲۴ ساعته */
@@ -5267,6 +5273,7 @@ const trb=$('torRefresh');if(trb)trb.addEventListener('click',async()=>{trb.disa
  $('saveBtn').addEventListener('click',()=>saveSettings(false));
  $('applyBtn').addEventListener('click',()=>saveSettings(true));
  $('revertBtn').addEventListener('click',()=>{if(SETSRV){fillSettings(SETSRV);}});
+ const st_=$('s_theme');if(st_)st_.addEventListener('change',()=>{setThemePref(st_.value,true);});
  document.querySelectorAll('#setForm input,#setForm select,#setForm textarea').forEach(e=>{e.addEventListener('input',updateDirty);e.addEventListener('change',updateDirty);});
  const tg=()=>{lang=lang==='fa'?'en':'fa';applyLang();if(S&&S.gui)api('/api/settings',{settings:{lang:lang}}).catch(()=>{});if(S)render(S);};
  $('langBtn').addEventListener('click',tg);$('langBtn2').addEventListener('click',tg);
@@ -8066,7 +8073,7 @@ class Bypass:
 # --------------------------------------------------------------------------- #
 #  رابط گرافیکی: پنل وب محلی + مدیر چرخه‌ی عمر موتور
 # --------------------------------------------------------------------------- #
-GUI_CHOICES = {"fragment": ("auto", "on", "off"), "lang": ("fa", "en"), "profile": tuple(PROFILES),
+GUI_CHOICES = {"fragment": ("auto", "on", "off"), "lang": ("fa", "en"), "theme": ("auto", "light", "dark"), "profile": tuple(PROFILES),
                "fp": ("chrome", "firefox", "safari", "ios", "android", "edge", "randomized", "random", "none"),
                "tor_transport": ("auto", "obfs4", "snowflake", "webtunnel")}
 
@@ -8200,6 +8207,7 @@ def ui_settings(cfg: dict) -> dict:
         "extra_sources": list(cfg.get("gui_extra_sources", [])),
         "autoconnect": bool(cfg.get("gui_autoconnect", True)),
         "lang": cfg.get("gui_lang", "fa"),
+        "theme": cfg.get("gui_theme", "auto") if cfg.get("gui_theme", "auto") in GUI_CHOICES["theme"] else "auto",
         "insecure_ok": bool(cfg.get("insecure_ok", False)),
         "singbox": cfg.get("singbox", "auto") != "off",
         "autostart": bool(cfg.get("autostart", False)),
@@ -8253,7 +8261,7 @@ def cfg_from_ui(ui: dict, cfg: dict, dash_port: int) -> dict:
         out["singbox"] = "auto" if boolean("singbox") else "off"
     if "rules" in ui:
         out["rules"] = clean_rules(ui["rules"])
-    for k, dest in (("fragment", "fragment"), ("fp", "fp"), ("lang", "gui_lang"), ("profile", "profile"), ("tor_transport", "tor_transport")):
+    for k, dest in (("fragment", "fragment"), ("fp", "fp"), ("lang", "gui_lang"), ("theme", "gui_theme"), ("profile", "profile"), ("tor_transport", "tor_transport")):
         if k in ui:
             if ui[k] not in GUI_CHOICES[k]:
                 raise ValueError(f"مقدار «{FA_NAMES.get(k, k)}» نامعتبر است")
