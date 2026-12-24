@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.32"
+VERSION = "3.33"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -4056,14 +4056,39 @@ def _cleanup() -> None:
 #  داشبورد محلی
 # --------------------------------------------------------------------------- #
 
-def _logo_data_uri() -> str:
-    """لوگوی برنامه (logo.png کنار همین فایل) به‌صورت data URI برای پنل وب."""
+def _logo_candidates() -> list:
+    """همه‌ی جاهایی که ممکن است logo.png باشد: کنار اسکریپت، کنار exe، و داخل بسته‌ی PyInstaller."""
+    out = []
     try:
-        p = Path(__file__).with_name("logo.png")
-        if p.exists():
-            return "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+        out.append(Path(__file__).with_name("logo.png"))
     except Exception:
         pass
+    try:
+        out.append(Path(sys.executable).with_name("logo.png"))          # کنار SmartBypass.exe
+        out.append(Path(sys.executable).with_name("_internal") / "logo.png")
+    except Exception:
+        pass
+    try:
+        meip = getattr(sys, "_MEIPASS", None)                            # PyInstaller onefile/onedir
+        if meip:
+            out.append(Path(meip) / "logo.png")
+    except Exception:
+        pass
+    try:
+        out.append(Path.cwd() / "logo.png")
+    except Exception:
+        pass
+    return out
+
+
+def _logo_data_uri() -> str:
+    """لوگوی برنامه (logo.png) به‌صورت data URI برای پنل وب — در exe هم پیدا می‌شود."""
+    for p in _logo_candidates():
+        try:
+            if p.exists() and p.is_file():
+                return "data:image/png;base64," + base64.b64encode(p.read_bytes()).decode("ascii")
+        except Exception:
+            continue
     return ""
 
 
@@ -8675,6 +8700,21 @@ def start_tray(sup, url: str) -> None:
         return
 
     def _icon(d, on: bool):
+        # اگر logo.png (یا icon.png) در دسترس باشد همان را نشان می‌دهیم؛ وگرنه آیکون هندسیِ پیش‌فرض
+        try:
+            for cand in _logo_candidates() + [p.with_name("icon.png") for p in _logo_candidates()]:
+                try:
+                    if cand.exists() and cand.is_file():
+                        im = Image.open(cand).convert("RGBA").resize((64, 64))
+                        if not on:                       # حالت قطع: کمی بی‌رنگ‌تر
+                            r, g, b, a = im.split()
+                            r, g, b = (c.point(lambda v: int(v * 0.45 + 40)) for c in (r, g, b))
+                            im = Image.merge("RGBA", (r, g, b, a))
+                        return im
+                except Exception:
+                    continue
+        except Exception:
+            pass
         im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
         dr = ImageDraw.Draw(im)
         dr.ellipse((4, 4, 60, 60), fill=(45, 212, 191, 255) if on else (90, 100, 120, 255))

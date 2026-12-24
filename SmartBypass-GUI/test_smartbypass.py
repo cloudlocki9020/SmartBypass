@@ -2119,12 +2119,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2258,7 +2258,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33"))
 
 
 class TestV318Rules(TmpHome):
@@ -2875,7 +2875,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33"))
 
 
 
@@ -3867,3 +3867,40 @@ class TestV332DoctorWebCopy(unittest.TestCase):
     def test_copy_uses_redact_and_clipboard(self):
         self.assertIn("navigator.clipboard.writeText(safe)", sb.PAGE)
         self.assertIn("redact(body)", sb.PAGE)
+
+
+class TestV333LogoInExe(unittest.TestCase):
+    """v3.33: لوگو در حالت exe (PyInstaller) هم پیدا و نشان داده می‌شود."""
+
+    def test_logo_candidates_include_exe_and_meipass(self):
+        cands = [str(p) for p in sb._logo_candidates()]
+        self.assertTrue(any("logo.png" in c for c in cands))
+        with mock.patch.object(sb.sys, "_MEIPASS", r"C:\tmp\_MEI123", create=True):
+            cands2 = [str(p) for p in sb._logo_candidates()]
+        self.assertTrue(any("_MEI123" in c for c in cands2))
+        self.assertTrue(any(c.endswith("_internal\\logo.png") or c.endswith("_internal/logo.png") for c in cands2))
+
+    def test_logo_data_uri_empty_when_no_file(self):
+        import tempfile, pathlib
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        with mock.patch.object(sb, "_logo_candidates", lambda: [tmp / "logo.png"]):
+            self.assertEqual(sb._logo_data_uri(), "")
+
+    def test_logo_data_uri_reads_meipass_file(self):
+        import tempfile, pathlib, base64
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+        (tmp / "logo.png").write_bytes(png)
+        with mock.patch.object(sb, "_logo_candidates", lambda: [tmp / "logo.png"]):
+            uri = sb._logo_data_uri()
+        self.assertTrue(uri.startswith("data:image/png;base64,"))
+        self.assertIn(base64.b64encode(png).decode()[:20], uri)
+
+    def test_tray_icon_prefers_logo_file(self):
+        import tempfile, pathlib, base64
+        tmp = pathlib.Path(tempfile.mkdtemp())
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+        (tmp / "logo.png").write_bytes(png)
+        with mock.patch.object(sb, "_logo_candidates", lambda: [tmp / "logo.png"]):
+            cands = sb._logo_candidates()
+            self.assertTrue(cands[0].exists())

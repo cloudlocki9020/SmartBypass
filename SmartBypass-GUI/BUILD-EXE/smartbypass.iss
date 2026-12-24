@@ -1,6 +1,6 @@
 ; Inno Setup 6 — نصب‌کننده‌ی SmartBypass (پس از build-exe.bat)
 #define AppName "SmartBypass"
-#define AppVersion "3.19"
+#define AppVersion "3.32"
 
 [Setup]
 AppId={{B7C3F6E2-5A41-4C0B-9E6D-5B0F3A7D2C11}
