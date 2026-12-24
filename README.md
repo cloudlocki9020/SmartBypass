@@ -176,6 +176,8 @@ python smartbypass.py --doctor-web
 - ✅ **یکدست‌سازی خطاهای API** (`not_found`, `bad_json`, ...) با پیام فارسی/انگلیسی.
 - ✅ **تست‌ها سبز شدند** — تست‌های وابسته به لینوکس/مک و نام فایل اجراییِ بسته روی ویندوز دیگر fail نمی‌دهند (skip یا ثابت‌سازی نام).
 - ✅ **نصب‌کننده‌ی ویندوز** — UI فارسی/انگلیسی، تم روشن/تیره، ذخیره‌ی انتخاب‌ها و انتقال زبان/تم به خود برنامه.
+- ✅ **تست دود خودکار exe** — `BUILD-EXE/smoke-exe.py` (و `smoke.bat` با دوبار کلیک): نصب بی‌صدا، اجرا، ۳۳ مسیر API، بررسی لاگ، حذف تمیز.
+- ✅ **ساخت خودکار کل نسخه** — `BUILD-EXE/release.py`: تست‌ها → exe → نصب‌کننده → zip با یک دستور (`python release.py --bump patch --smoke`).
 
 ### 📜 تغییرات نسخه‌ها
 
@@ -193,6 +195,7 @@ python smartbypass.py --doctor-web
 | v3.36 | رمزنگاری فیلدهای حساس با کد صحت‌سنجی (HMAC) + تست پایدار |
 | v3.37 | نصب‌کننده‌ی ویندوز: UI فارسی/انگلیسی، تم روشن/تیره، ذخیره‌ی انتخاب‌ها، تنظیم تم در برنامه |
 | v3.38 | رفع خطاهای تست دود exe: `/api/tool` نام `tor`، `POST /api/nt`، پروفایل‌های صفحه‌ی تنظیمات در `/api/profile`؛ افزودن `BUILD-EXE/smoke-exe.py` و `smoke.bat` (تست دود خودکار، ۳۳ مسیر) |
+| v3.39 | (درون‌ساختِ خودکار) نسخه با `release.py` جلو رفت؛ خروجی تست دود ۳۳/۳۳ سبز |
 | v3.40 | ساخت خودکار کل نسخه با `BUILD-EXE/release.py` (تست → exe → نصب‌کننده → zip) |
 
 ---
@@ -222,7 +225,12 @@ SmartBypass/
 │   ├── smartbypass.py
 │   ├── smartbypass_gui.pyw
 │   ├── SmartBypass-GUI.bat
-│   ├── BUILD-EXE/          # ساخت فایل exe و installer
+│   ├── BUILD-EXE/          # ساخت exe + نصب‌کننده + تست دود + ساخت خودکار نسخه
+│   │   ├── build-exe.bat
+│   │   ├── make-installer.bat
+│   │   ├── smoke.bat / smoke-exe.py
+│   │   ├── release.py      # یک دستور: تست → exe → نصب‌کننده → zip
+│   │   └── README-BUILD-fa.md
 │   └── README-fa.md
 └── README.md               # همین فایل 😄
 ```

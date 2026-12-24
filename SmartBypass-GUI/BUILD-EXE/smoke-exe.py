@@ -11,9 +11,9 @@
   5. exe را می‌بندد و (اگر خودش نصب کرده بود) حذفش می‌کند.
 
 نمونه‌ها:
-  python smoke-exe.py --setup Output\\SmartBypass-Setup-3.38.exe
+  python smoke-exe.py --setup Output\\SmartBypass-Setup-3.40.exe
   python smoke-exe.py --exe "C:\\Users\\me\\AppData\\Local\\Programs\\SmartBypass\\SmartBypass.exe"
-  python smoke-exe.py --setup Output\\SmartBypass-Setup-3.38.exe --lang english --keep
+  python smoke-exe.py --setup Output\\SmartBypass-Setup-3.40.exe --lang english --keep
   python smoke-exe.py --setup ... --port 11020 --timeout 120
 
 خروجی: کد ۰ اگر همه سبز باشد، ۱ اگر چیزی شکست بخورد.

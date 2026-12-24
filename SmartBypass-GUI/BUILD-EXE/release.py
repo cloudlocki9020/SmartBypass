@@ -14,7 +14,7 @@
   7. همه‌چیز را در `Release/` کپی می‌کند: SmartBypass-Setup-X.YZ.exe + SmartBypass-vX.YZ.zip + REPORT.txt
 
 نمونه‌ها:
-  python release.py --bump patch          # 3.38 → 3.39 و همه‌ی مراحل
+  python release.py --bump patch          # 3.40 → 3.41 و همه‌ی مراحل
   python release.py                       # همان نسخه‌ی فعلی، بدون تست دود
   python release.py --bump patch --smoke  # با تست دود exe نصب‌شده
   python release.py --bump minor --no-tests
@@ -258,7 +258,7 @@ def run_smoke(setup: str, port: int) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description="ساخت خودکار نسخه‌ی جدید SmartBypass")
     ap.add_argument("--bump", choices=("patch", "minor", "none"), default="none",
-                    help="patch = 3.38→3.39 ، minor = 3.38→4.0 ، none = همان نسخه")
+                    help="patch = 3.40→3.41 ، minor = 3.40→5.0 ، none = همان نسخه")
     ap.add_argument("--version", default="", help="نسخه‌ی صریح (مثلاً 3.40)")
     ap.add_argument("--smoke", action="store_true", help="تست دود exe نصب‌شده هم اجرا شود")
     ap.add_argument("--no-tests", action="store_true", help="تست‌های واحد را رد کن")
