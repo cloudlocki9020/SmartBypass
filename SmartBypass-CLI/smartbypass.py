@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.33"
+VERSION = "3.34"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -5296,6 +5296,13 @@ class Dash:
                         await self.send(w, 200, "text/html; charset=utf-8", PAGE.encode())
                 elif path == "/api/status":
                     await self.send_json(w, self.m.status())
+                elif gui and path == "/api/lanqr":
+                    # این یکی GET هم می‌دهد (اطلاعات اشتراک LAN) تا درخواست اشتباه ۴۰۴ نشود
+                    try:
+                        code, obj = await self.m.api("lanqr", {})
+                    except Exception:
+                        code, obj = 500, {"error": "internal"}
+                    await self.send_json(w, obj, code)
                 elif gui and path == "/api/stats":
                     await self.send_json(w, self.m.stats_report())
                 elif gui and path == "/api/settings":
