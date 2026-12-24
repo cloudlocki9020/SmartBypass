@@ -4,10 +4,10 @@
 
 ### فیلترشکنی که خودش فکر می‌کند، خودش وصل می‌شود، و اگر خرابکاری کند — خودش هم درستش می‌کند 😅
 
-**نسخه‌ی ۳.۳۸** · ۳۱۴ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
+**نسخه‌ی ۳.۳۸** · ۳۱۷ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
 
 [![نسخه](https://img.shields.io/badge/version-3.38-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.38)
-[![تست](https://img.shields.io/badge/tests-314-2ea043?style=flat-square)](#-تست‌ها)
+[![تست](https://img.shields.io/badge/tests-317-2ea043?style=flat-square)](#-تست‌ها)
 [![پایتون](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![پلتفرم](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-%F0%9F%90%A7-555?style=flat-square)](#-اجرا)
 
@@ -192,7 +192,7 @@ python smartbypass.py --doctor-web
 | v3.35 | شروع سریع، خطاهای اخیر، گزارش کامل دکتر وب، مراحل تازه‌ی دکتر وب، چرخش لاگ، تست‌های سبز |
 | v3.36 | رمزنگاری فیلدهای حساس با کد صحت‌سنجی (HMAC) + تست پایدار |
 | v3.37 | نصب‌کننده‌ی ویندوز: UI فارسی/انگلیسی، تم روشن/تیره، ذخیره‌ی انتخاب‌ها، تنظیم تم در برنامه |
-| v3.38 | رفع خطاهای تست دود exe: `/api/tool` نام `tor`، `POST /api/nt`، پروفایل‌های صفحه‌ی تنظیمات در `/api/profile` |
+| v3.38 | رفع خطاهای تست دود exe: `/api/tool` نام `tor`، `POST /api/nt`، پروفایل‌های صفحه‌ی تنظیمات در `/api/profile`؛ افزودن `BUILD-EXE/smoke-exe.py` (تست دود خودکار، ۳۳ مسیر) |
 
 ---
 
@@ -202,7 +202,7 @@ python smartbypass.py --doctor-web
 python -m unittest test_smartbypass
 ```
 
-۳۱۴ تست — همه سبز (۵ تستِ لینوکس/مک روی ویندوز skip می‌شوند چون `gsettings` و `networksetup` روی ویندوز وجود ندارد).
+۳۱۷ تست — همه سبز (۵ تستِ لینوکس/مک روی ویندوز skip می‌شوند چون `gsettings` و `networksetup` روی ویندوز وجود ندارد).
 
 ---
 
@@ -212,7 +212,7 @@ python -m unittest test_smartbypass
 SmartBypass/
 ├── SmartBypass-CLI/        # نسخه‌ی خط فرمان
 │   ├── smartbypass.py      # کل برنامه در یک فایل
-│   ├── test_smartbypass.py # ۳۱۴ تست
+│   ├── test_smartbypass.py # ۳۱۷ تست
 │   ├── SmartBypass-CLI.bat
 │   ├── install-linux.sh
 │   ├── install-termux.sh

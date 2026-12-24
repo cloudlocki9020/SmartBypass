@@ -4080,3 +4080,32 @@ class TestV338ProfileNames(unittest.TestCase):
         import inspect as _i
         src = _i.getsource(sb.Supervisor.api)
         self.assertIn('("balanced", "gaming", "download", "stable")', src)
+
+
+class TestV338SmokeScript(unittest.TestCase):
+    """اسکریپت تست دود exe (BUILD-EXE/smoke-exe.py) باید سالم و کامل باشد."""
+
+    def _src(self):
+        p = Path(__file__).parent / "BUILD-EXE" / "smoke-exe.py"
+        if not p.is_file():                      # درخت کاری بدون پوشه‌ی BUILD-EXE (مثل CLI-only)
+            self.skipTest("smoke-exe.py در این درخت نیست")
+        return p.read_text(encoding="utf-8")
+
+    def test_smoke_script_compiles(self):
+        src = self._src()
+        compile(src, "smoke-exe.py", "exec")
+
+    def test_smoke_covers_key_endpoints(self):
+        src = self._src()
+        for path in ('"/api/status"', '"/api/nt"', '"/api/tool"', '"/api/profile"',
+                     '"/api/doctorweb"', '"/api/settings"', '"/api/backup"', '"/api/stats"'):
+            self.assertIn(path, src, path)
+        self.assertIn('"tor"', src)
+        self.assertIn("--no-autoconnect", src)
+        self.assertIn("--dash-port", src)
+
+    def test_smoke_does_not_use_mkdtemp_for_install_dir(self):
+        # mkdtemp مجوز 0700 می‌دهد و نصب‌کننده‌ی ادمین فایل exe را غیرقابل‌اجرا می‌کند
+        src = self._src()
+        self.assertNotIn("mkdtemp(prefix=", src)
+        self.assertIn("tempfile.gettempdir()", src)
