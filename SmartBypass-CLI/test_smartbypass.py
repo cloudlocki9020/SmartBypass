@@ -4433,8 +4433,10 @@ class TestV345BackupSecretsAndSettingsGuard(unittest.TestCase):
         self.assertEqual(code, 200)
 
     def test_smoke_covers_every_api_path(self):
-        src = open(os.path.join(os.path.dirname(sb.__file__), "BUILD-EXE", "smoke-exe.py"),
-                   encoding="utf-8").read()
+        path = os.path.join(os.path.dirname(sb.__file__), "BUILD-EXE", "smoke-exe.py")
+        if not os.path.isfile(path):          # کپیِ بدون BUILD-EXE (مثلاً sbwork)
+            self.skipTest("smoke-exe.py در این کپی نیست")
+        src = open(path, encoding="utf-8").read()
         for path in ("/api/status", "/api/doctorweb", "/api/doctorwebreport", "/api/backup",
                      "/api/tool", "/api/profile", "/api/settings", "/api/quit"):
             self.assertIn(path, src)
