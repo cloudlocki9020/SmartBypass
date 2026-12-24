@@ -4,10 +4,10 @@
 
 ### فیلترشکنی که خودش فکر می‌کند، خودش وصل می‌شود، و اگر خرابکاری کند — خودش هم درستش می‌کند 😅
 
-**نسخه‌ی ۳.۳۲** · ۲۹۳ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
+**نسخه‌ی ۳.۳۷** · ۳۰۸ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
 
-[![نسخه](https://img.shields.io/badge/version-3.32-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.32)
-[![تست](https://img.shields.io/badge/tests-293-2ea043?style=flat-square)](#-تست‌ها)
+[![نسخه](https://img.shields.io/badge/version-3.37-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.37)
+[![تست](https://img.shields.io/badge/tests-308-2ea043?style=flat-square)](#-تست‌ها)
 [![پایتون](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![پلتفرم](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-%F0%9F%90%A7-555?style=flat-square)](#-اجرا)
 
@@ -57,6 +57,16 @@ SmartBypass-GUI\SmartBypass-GUI.bat
 ```bat
 SmartBypass-CLI\SmartBypass-CLI.bat
 ```
+
+### نصب‌کننده‌ی ویندوز (توصیه‌شده)
+
+```bat
+SmartBypass-Setup-3.37.exe
+```
+
+نصب‌کننده با **فارسی/انگلیسی** و **تم روشن/تیره** می‌آید؛ زبان و تمی که انتخاب کنید ذخیره می‌شود و خود برنامه هم با همان زبان و تم باز می‌شود. میان‌بر دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده‌ی کامل (که قوانین kill switch و وظیفه‌ی زمان‌بندی را هم پاک می‌کند) دارد.
+
+> 🔽 از صفحه‌ی [Releases](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.37) بگیرید: `SmartBypass-Setup-3.37.exe` (نصب‌کننده) یا `SmartBypass-v3.37.zip` (سورس + CLI).
 
 ### لینوکس / مک
 
@@ -165,6 +175,7 @@ python smartbypass.py --doctor-web
 - ✅ **چرخش لاگ** — فایل لاگ از ۵ مگابایت که گذشت به `.1` می‌رود.
 - ✅ **یکدست‌سازی خطاهای API** (`not_found`, `bad_json`, ...) با پیام فارسی/انگلیسی.
 - ✅ **تست‌ها سبز شدند** — تست‌های وابسته به لینوکس/مک و نام فایل اجراییِ بسته روی ویندوز دیگر fail نمی‌دهند (skip یا ثابت‌سازی نام).
+- ✅ **نصب‌کننده‌ی ویندوز** — UI فارسی/انگلیسی، تم روشن/تیره، ذخیره‌ی انتخاب‌ها و انتقال زبان/تم به خود برنامه.
 
 ### 📜 تغییرات نسخه‌ها
 
@@ -180,6 +191,7 @@ python smartbypass.py --doctor-web
 | v3.34 | تست واقعی exe + رفع ۴۰۴ شدن `GET /api/lanqr` |
 | v3.35 | شروع سریع، خطاهای اخیر، گزارش کامل دکتر وب، مراحل تازه‌ی دکتر وب، چرخش لاگ، تست‌های سبز |
 | v3.36 | رمزنگاری فیلدهای حساس با کد صحت‌سنجی (HMAC) + تست پایدار |
+| v3.37 | نصب‌کننده‌ی ویندوز: UI فارسی/انگلیسی، تم روشن/تیره، ذخیره‌ی انتخاب‌ها، تنظیم تم در برنامه |
 
 ---
 
@@ -189,7 +201,7 @@ python smartbypass.py --doctor-web
 python -m unittest test_smartbypass
 ```
 
-۳۰۵ تست — همه سبز (۵ تستِ لینوکس/مک روی ویندوز skip می‌شوند چون `gsettings` و `networksetup` روی ویندوز وجود ندارد).
+۳۰۸ تست — همه سبز (۵ تستِ لینوکس/مک روی ویندوز skip می‌شوند چون `gsettings` و `networksetup` روی ویندوز وجود ندارد).
 
 ---
 
@@ -199,7 +211,7 @@ python -m unittest test_smartbypass
 SmartBypass/
 ├── SmartBypass-CLI/        # نسخه‌ی خط فرمان
 │   ├── smartbypass.py      # کل برنامه در یک فایل
-│   ├── test_smartbypass.py # ۲۹۳ تست
+│   ├── test_smartbypass.py # ۳۰۸ تست
 │   ├── SmartBypass-CLI.bat
 │   ├── install-linux.sh
 │   ├── install-termux.sh
@@ -243,6 +255,6 @@ SmartBypass/
 
 **ساخته‌شده با ☕ قهوه و کمی بی‌اعصابی از دست ویندوز**
 
-[⬇️ دانلود نسخه‌ی ۳.۳۲](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.32)
+[⬇️ دانلود نسخه‌ی ۳.۳۷](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.37)
 
 </div>
