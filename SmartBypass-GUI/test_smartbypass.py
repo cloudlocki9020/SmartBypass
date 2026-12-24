@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36"))
 
 
 
@@ -3683,8 +3683,14 @@ class TestV326Secrets(TmpHome):
         self.assertEqual(sb.load_config()["panel_pin"], "9999")
 
     def test_corrupted_secret_reads_empty(self):
-        self.assertEqual(sb._dec_secret(sb._ENC_PREFIX + "zz"), "")
-        self.assertEqual(sb._dec_secret(sb._ENC_PREFIX + "00112233aabbccdd00112233"), "")
+        self.assertEqual(sb._dec_secret(sb._ENC_PREFIX + "zz"), "")          # هگز نامعتبر
+        self.assertEqual(sb._dec_secret(sb._ENC_PREFIX + "00112233"), "")     # کوتاه‌تر از nonce
+        # دست‌کاری در یک بایت از قالب تازه (nonce+body+mac): باید خالی برگردد، نه متنِ بی‌معنی
+        good = sb._enc_secret("1234")
+        self.assertEqual(sb._dec_secret(good), "1234")
+        body = bytearray(bytes.fromhex(good[len(sb._ENC_PREFIX):]))
+        body[-1] ^= 0xFF
+        self.assertEqual(sb._dec_secret(sb._ENC_PREFIX + body.hex()), "")
 
 
 class TestV327KillSwitchOrphanAndExit(TmpHome):

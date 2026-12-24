@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.35"
+VERSION = "3.36"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -8112,7 +8112,9 @@ def _enc_secret(s: str) -> str:
     raw = str(s).encode("utf-8")
     nonce = secrets.token_bytes(8)
     ks = _keystream(nonce, len(raw))
-    return _ENC_PREFIX + (nonce + bytes(a ^ b for a, b in zip(raw, ks))).hex()
+    body = bytes(a ^ b for a, b in zip(raw, ks))
+    mac = hmac.new(_secret_key(), nonce + body, hashlib.sha256).digest()[:8]   # صحت‌سنجی: خرابی/دست‌کاری لو می‌رود
+    return _ENC_PREFIX + (nonce + body + mac).hex()
 
 
 def _dec_secret(s: str) -> str:
@@ -8121,10 +8123,31 @@ def _dec_secret(s: str) -> str:
         return s                      # تنظیماتِ قدیمیِ متنِ آشکار: خوانده و هنگام ذخیرهٔ بعدی رمز می‌شود
     try:
         blob = bytes.fromhex(s[len(_ENC_PREFIX):])
-        ks = _keystream(blob[:8], len(blob) - 8)
-        return bytes(a ^ b for a, b in zip(blob[8:], ks)).decode("utf-8")
+        if len(blob) <= 8:            # حداقل ۸ بایت nonce + دست‌کم یک بایت داده
+            return ""
+        nonce, rest = blob[:8], blob[8:]
+        # قالب تازه: nonce(8) + body + mac(8) — صحت‌سنجی می‌شود (خرابی/دست‌کاری لو می‌رود)
+        if len(rest) > 8:
+            body, mac = rest[:-8], rest[-8:]
+            want = hmac.new(_secret_key(), nonce + body, hashlib.sha256).digest()[:8]
+            if hmac.compare_digest(mac, want):
+                return _secret_text(body, nonce)
+        # قالب قدیمی (بدون mac): فقط اگر خروجی «متعارف» باشد قبول می‌شود
+        txt = _secret_text(rest, nonce)
+        if txt and any(unicodedata.category(c) in ("Mn", "Me", "Cf", "Co", "Cs", "Cn") for c in txt):
+            return ""
+        return txt
     except (ValueError, UnicodeDecodeError):
         return ""
+
+
+def _secret_text(body: bytes, nonce: bytes) -> str:
+    """بدنه‌ی رمزشده را باز می‌کند؛ اگر UTF-8 نبود یا نویسه‌ی کنترلی داشت، خالی برمی‌گرداند."""
+    ks = _keystream(nonce, len(body))
+    txt = bytes(a ^ b for a, b in zip(body, ks)).decode("utf-8")
+    if any(ord(c) < 0x20 and c not in "\t\n\r" for c in txt):
+        return ""
+    return txt
 
 
 def load_config(path: Optional[Path] = None) -> dict:
