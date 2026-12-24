@@ -122,6 +122,26 @@ python smartbypass.py --doctor-web
 
 ---
 
+## 📸 نگاهی به پنل
+
+<div align="center">
+
+**داشبورد** — اتصال فوری، دکتر وب، پروفایل‌های آماده، تأخیر/سرعت و مسیر ترافیک
+
+![داشبورد SmartBypass](SmartBypass-GUI/docs/panel.png)
+
+**صفحه‌ی کانفیگ‌ها** — کانفیگ‌های شخصی و انبار رکوردها با جست‌وجو و فیلتر
+
+![کانفیگ‌ها](SmartBypass-GUI/docs/panel-configs.png)
+
+**ابزارها** — بررسی سلامت، تست نشت IP/DNS، نصب sing-box و Tor، به‌روزرسانی Xray و خطاهای اخیر
+
+![ابزارها](SmartBypass-GUI/docs/panel-tools.png)
+
+</div>
+
+---
+
 ## 🖥️ پنل گرافیکی
 
 پنل گرافیکی در واقع یک **پنل وب محلی** است که در پنجره‌ی برنامه‌مانند باز می‌شود:
@@ -288,6 +308,7 @@ SmartBypass/
 │   ├── smartbypass.py
 │   ├── smartbypass_gui.pyw
 │   ├── SmartBypass-GUI.bat
+│   ├── docs/               # اسکرین‌شات‌های پنل (panel.png, panel-configs.png, panel-tools.png)
 │   ├── BUILD-EXE/          # ساخت exe + نصب‌کننده + تست دود + ساخت خودکار نسخه
 │   │   ├── build-exe.bat
 │   │   ├── make-installer.bat
