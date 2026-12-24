@@ -8,6 +8,6 @@ if "%ISCC%"=="" ( echo Inno Setup 6 not found. Install it from https://jrsoftwar
 "%ISCC%" smartbypass.iss
 if errorlevel 1 ( echo Installer build failed & pause & exit /b 1 )
 echo.
-echo OK: Output\SmartBypass-Setup-3.42.exe
+echo OK: Output\SmartBypass-Setup-3.43.exe
 echo      (fa/en UI + light/dark, choices saved to %%APPDATA%%\SmartBypassInstaller.ini)
 pause

@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41", "3.42", "3.43"))
 
 
 
@@ -4267,7 +4267,7 @@ class TestV341TrayMenu(unittest.TestCase):
 
     def test_start_tray_uses_menu_spec(self):
         src = open(sb.__file__, encoding="utf-8").read()
-        self.assertIn("tray_menu_spec(sup, url)", src)
+        self.assertIn("tray_menu_spec(sup, url, lang=lang)", src)
         self.assertIn("pystray.Menu(*items)", src)
         self.assertIn("pystray.Menu.SEPARATOR", src)
 
@@ -4309,3 +4309,64 @@ class TestV342TrayBadge(unittest.TestCase):
         out = sb._tray_badge(im, True, 64)
         self.assertIsInstance(out, Image.Image)
         self.assertEqual(out.getpixel((57, 57))[:3], (34, 197, 94))
+
+
+class TestV343TrayLang(unittest.TestCase):
+    """v3.43: منوی تری دوزبانه شد (فارسی/انگلیسی) و با زبان برنامه هم‌گام می‌شود."""
+
+    class _Sup:
+        state = "stopped"
+        tor = None
+
+        def spawn(self, c):
+            c.close()
+
+        def sync_tor(self):
+            pass
+
+    def test_labels_fa_and_en(self):
+        fa = sb.tray_labels("fa")
+        en = sb.tray_labels("en")
+        self.assertEqual(fa["toggle"], "اتصال / قطع")
+        self.assertEqual(en["toggle"], "Connect / Disconnect")
+        self.assertEqual(fa["quit"], "خروج")
+        self.assertEqual(en["quit"], "Quit")
+        self.assertEqual(set(fa), set(en))
+
+    def test_every_menu_item_has_a_label_in_both_languages(self):
+        ids = [i[0] for i in sb.tray_menu_spec(self._Sup(), "http://x/", lang="en") if i[1]]
+        for lang in ("fa", "en"):
+            labels = {i[0]: i[1] for i in sb.tray_menu_spec(self._Sup(), "http://x/", lang=lang) if i[1]}
+            self.assertEqual(set(labels), set(ids), lang)
+            for k, v in labels.items():
+                self.assertTrue(v and v.strip(), (lang, k))
+
+    def test_lang_argument_switches_menu_language(self):
+        fa = [i[1] for i in sb.tray_menu_spec(self._Sup(), "http://x/", lang="fa") if i[1]]
+        en = [i[1] for i in sb.tray_menu_spec(self._Sup(), "http://x/", lang="en") if i[1]]
+        self.assertNotEqual(fa, en)
+        self.assertIn("Open panel", en)
+
+    def test_menu_follows_gui_lang_setting(self):
+        cfg = sb.load_config()
+        old = cfg.get("gui_lang")
+        try:
+            cfg["gui_lang"] = "en"
+            sb.save_config(cfg)
+            self.assertEqual(sb.tray_lang(), "en")
+            self.assertIn("Quit", [i[1] for i in sb.tray_menu_spec(self._Sup(), "http://x/")])
+        finally:
+            cfg = sb.load_config()
+            cfg["gui_lang"] = old if old is not None else "fa"
+            sb.save_config(cfg)
+
+    def test_unknown_lang_falls_back_to_persian(self):
+        self.assertEqual(sb.tray_lang.__doc__ is not None, True)
+        labels = sb.tray_labels("de")
+        self.assertEqual(labels["quit"], "خروج")
+
+    def test_start_tray_rebuilds_menu_on_lang_change(self):
+        src = open(sb.__file__, encoding="utf-8").read()
+        self.assertIn("_build_menu", src)
+        self.assertIn("ic.update_menu()", src)
+        self.assertIn("tray_menu_spec(sup, url, lang=lang)", src)

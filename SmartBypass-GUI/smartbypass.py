@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.42"
+VERSION = "3.43"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -8962,9 +8962,54 @@ def _tray_icon_image(on: bool, size: int = 64, badge: bool = True):
     return _tray_badge(out, on, size) if badge else out
 
 
-def tray_menu_spec(sup, url: str) -> list:
+TRAY_LABELS = {
+    "fa": {
+        "toggle": "اتصال / قطع",
+        "tor": "شبکه‌ی Tor",
+        "open": "باز کردن پنل",
+        "settings": "تنظیمات",
+        "rescan": "اسکن مجدد کانفیگ‌ها",
+        "restart": "راه‌اندازی دوباره‌ی موتور",
+        "doctor": "دکتر وب (تعمیر شبکه)",
+        "copy_link": "کپی آدرس پروکسی",
+        "open_log": "نمایش لاگ",
+        "quit": "خروج",
+    },
+    "en": {
+        "toggle": "Connect / Disconnect",
+        "tor": "Tor network",
+        "open": "Open panel",
+        "settings": "Settings",
+        "rescan": "Rescan configs",
+        "restart": "Restart engine",
+        "doctor": "Web Doctor (repair network)",
+        "copy_link": "Copy proxy address",
+        "open_log": "Show log",
+        "quit": "Quit",
+    },
+}
+
+
+def tray_lang() -> str:
+    """زبان منوی تری از تنظیمات برنامه (gui_lang)؛ هر چیز جز en → fa."""
+    try:
+        lg = str(load_config().get("gui_lang", "fa") or "fa").lower()
+    except Exception:
+        lg = "fa"
+    return "en" if lg.startswith("en") else "fa"
+
+
+def tray_labels(lang: str = None) -> dict:
+    """برچسب‌های منوی تری به زبان انتخاب‌شده (fa/en)."""
+    lg = (lang or tray_lang() or "fa").lower()
+    lg = "en" if lg.startswith("en") else "fa"
+    return dict(TRAY_LABELS[lg])
+
+
+def tray_menu_spec(sup, url: str, lang: str = None) -> list:
     """توصیف منوی راست‌کلیک تری: [(id, برچسب, callback, {options})] — بدون pystray تا تست‌پذیر باشد.
 
+    lang: زبان منو (fa/en)؛ خالی = از تنظیمات برنامه (gui_lang) خوانده می‌شود.
     options: checked (تابع/مقدار بولین)، enabled (تابع/مقدار)، default، visible.
     """
     def _state(*_a) -> str:
@@ -9069,20 +9114,21 @@ def tray_menu_spec(sup, url: str) -> list:
         except Exception:
             pass
 
+    t = tray_labels(lang or tray_lang())
     return [
-        ("toggle", "اتصال / قطع", _toggle, {"default": True, "checked": _connected}),
-        ("tor", "شبکه‌ی Tor", _tor_toggle, {"checked": _tor_on}),
+        ("toggle", t["toggle"], _toggle, {"default": True, "checked": _connected}),
+        ("tor", t["tor"], _tor_toggle, {"checked": _tor_on}),
         ("sep1", None, None, {}),
-        ("open", "باز کردن پنل", lambda *_a: open_panel(url), {}),
-        ("settings", "تنظیمات", _settings, {}),
-        ("rescan", "اسکن مجدد کانفیگ‌ها", _rescan, {"enabled": _connected}),
-        ("restart", "راه‌اندازی دوباره‌ی موتور", _restart, {"enabled": _connected}),
+        ("open", t["open"], lambda *_a: open_panel(url), {}),
+        ("settings", t["settings"], _settings, {}),
+        ("rescan", t["rescan"], _rescan, {"enabled": _connected}),
+        ("restart", t["restart"], _restart, {"enabled": _connected}),
         ("sep2", None, None, {}),
-        ("doctor", "دکتر وب (تعمیر شبکه)", _doctor, {}),
-        ("copy_link", "کپی آدرس پروکسی", _copy_link, {}),
-        ("open_log", "نمایش لاگ", _open_log, {}),
+        ("doctor", t["doctor"], _doctor, {}),
+        ("copy_link", t["copy_link"], _copy_link, {}),
+        ("open_log", t["open_log"], _open_log, {}),
         ("sep3", None, None, {}),
-        ("quit", "خروج", _quit_all, {}),
+        ("quit", t["quit"], _quit_all, {}),
     ]
 
 
@@ -9094,9 +9140,10 @@ def start_tray(sup, url: str) -> None:
     except Exception:
         return
 
-    try:
+    def _build_menu(lang: str):
+        """منوی تری به زبان داده‌شده (fa/en) — با تغییر زبان برنامه، دوباره ساخته می‌شود."""
         items = []
-        for mid, label, cb, opts in tray_menu_spec(sup, url):
+        for mid, label, cb, opts in tray_menu_spec(sup, url, lang=lang):
             if mid.startswith("sep"):
                 items.append(pystray.Menu.SEPARATOR)
                 continue
@@ -9108,16 +9155,28 @@ def start_tray(sup, url: str) -> None:
             if opts.get("default"):
                 kw["default"] = True
             items.append(pystray.MenuItem(label, cb, **kw))
-        menu = pystray.Menu(*items)
-        ic = pystray.Icon("SmartBypass", _tray_icon_image(False), "SmartBypass", menu)
+        return pystray.Menu(*items)
+
+    try:
+        lang_now = tray_lang()
+        ic = pystray.Icon("SmartBypass", _tray_icon_image(False), "SmartBypass", _build_menu(lang_now))
     except Exception as e:
         log_exc("start_tray", e)
         return
 
     def poll():
+        nonlocal lang_now
         while not sup.quit_event.is_set():
             try:
                 ic.icon = _tray_icon_image(sup.state == "running")
+            except Exception:
+                pass
+            try:                                  # زبان برنامه عوض شد؟ منو را به همان زبان بازبساز
+                lg = tray_lang()
+                if lg != lang_now:
+                    lang_now = lg
+                    ic.menu = _build_menu(lg)
+                    ic.update_menu()
             except Exception:
                 pass
             # threading.Event.wait(ثانیه) — قبلاً آرگومان به asyncio.Event داده می‌شد و TypeError می‌داد
