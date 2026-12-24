@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.40"
+VERSION = "3.41"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -8907,54 +8907,195 @@ def mine_read_split() -> tuple:
     return mine, subs
 
 
-def start_tray(sup, url: str) -> None:
-    """آیکون system tray (اختیاری؛ اگر pystray/Pillow نبود، بی‌صدا رد می‌شود)."""
+def _tray_icon_image(on: bool, size: int = 64):
+    """تصویر آیکون تری: اگر logo.png/icon.png باشد همان، وگرنه آیکون هندسیِ پیش‌فرض.
+
+    حالت «قطع» کمی بی‌رنگ‌تر نشان داده می‌شود تا در نوار وظیفه از «وصل» تشخیص داده شود.
+    """
     try:
-        import threading as _th
-        import pystray
         from PIL import Image, ImageDraw
     except Exception:
-        return
+        return None
+    try:
+        for cand in _logo_candidates() + [p.with_name("icon.png") for p in _logo_candidates()]:
+            try:
+                if cand.exists() and cand.is_file():
+                    im = Image.open(cand).convert("RGBA")
+                    if im.size != (size, size):
+                        im = im.resize((size, size))
+                    if not on:
+                        r, g, b, a = im.split()
+                        r, g, b = (c.point(lambda v: int(v * 0.45 + 40)) for c in (r, g, b))
+                        im = Image.merge("RGBA", (r, g, b, a))
+                    return im
+            except Exception:
+                continue
+    except Exception:
+        pass
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    pad = max(2, size // 16)
+    dr.ellipse((pad, pad, size - pad, size - pad), fill=(45, 212, 191, 255) if on else (90, 100, 120, 255))
+    dr.ellipse((size // 3, size // 3, size * 2 // 3, size * 2 // 3), fill=(11, 18, 32, 255))
+    return im
 
-    def _icon(d, on: bool):
-        # اگر logo.png (یا icon.png) در دسترس باشد همان را نشان می‌دهیم؛ وگرنه آیکون هندسیِ پیش‌فرض
+
+def tray_menu_spec(sup, url: str) -> list:
+    """توصیف منوی راست‌کلیک تری: [(id, برچسب, callback, {options})] — بدون pystray تا تست‌پذیر باشد.
+
+    options: checked (تابع/مقدار بولین)، enabled (تابع/مقدار)، default، visible.
+    """
+    def _state(*_a) -> str:
         try:
-            for cand in _logo_candidates() + [p.with_name("icon.png") for p in _logo_candidates()]:
-                try:
-                    if cand.exists() and cand.is_file():
-                        im = Image.open(cand).convert("RGBA").resize((64, 64))
-                        if not on:                       # حالت قطع: کمی بی‌رنگ‌تر
-                            r, g, b, a = im.split()
-                            r, g, b = (c.point(lambda v: int(v * 0.45 + 40)) for c in (r, g, b))
-                            im = Image.merge("RGBA", (r, g, b, a))
-                        return im
-                except Exception:
-                    continue
+            return str(getattr(sup, "state", "") or "stopped")
         except Exception:
-            pass
-        im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-        dr = ImageDraw.Draw(im)
-        dr.ellipse((4, 4, 60, 60), fill=(45, 212, 191, 255) if on else (90, 100, 120, 255))
-        dr.ellipse((20, 20, 44, 44), fill=(11, 18, 32, 255))
-        return im
+            return "stopped"
 
-    def _toggle(*a):
-        if sup.state == "running":
+    def _connected(*_a) -> bool:
+        return _state() in ("running", "starting")
+
+    def _tor_on(*_a) -> bool:
+        try:
+            if getattr(sup, "tor", None) is not None and getattr(sup.tor, "state", "") in ("running", "starting"):
+                return True
+            return bool(load_config().get("tor", False))
+        except Exception:
+            return False
+
+    def _toggle(*_a):
+        if _connected():
             sup.spawn(sup.disconnect())
         else:
             sup.spawn(sup.connect())
-    item_toggle = pystray.MenuItem("اتصال / قطع", _toggle, default=True)
-    item_open = pystray.MenuItem("باز کردن پنل", lambda *a: open_panel(url))
-    def _quit_all(*a):
+
+    def _tor_toggle(*_a):
+        cfg = load_config()
+        cfg["tor"] = not bool(cfg.get("tor", False))
+        save_config(cfg)
+        try:
+            sup.sync_tor()
+        except Exception as e:
+            log_exc("tray_tor_toggle", e)
+
+    def _rescan(*_a):
+        try:
+            fn = getattr(sup, "rescan", None) or getattr(sup, "scan", None)
+            if fn is not None:
+                sup.spawn(fn(6))
+        except Exception as e:
+            log_exc("tray_rescan", e)
+
+    def _doctor(*_a):
+        async def _dw():
+            try:
+                await arun(doctor_web, lambda m: log(m))
+            except Exception as e:
+                log_exc("دکتر وب", e)
+        try:
+            sup.spawn(_dw())
+        except Exception as e:
+            log_exc("tray_doctor", e)
+
+    def _settings(*_a):
+        open_panel(url.rstrip("/") + "/#set")
+
+    def _copy_link(*_a):
+        try:
+            cfg = load_config()
+            hp = int(cfg.get("http_port", 10809) or 10809)
+            sp = int(cfg.get("socks_port", 10808) or 10808)
+            txt = f"http://127.0.0.1:{hp}  socks5://127.0.0.1:{sp}"
+            try:
+                import subprocess as _sp
+                _sp.run(["powershell", "-NoProfile", "-Command", f"Set-Clipboard -Value '{txt}'"],
+                        capture_output=True, timeout=8, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except Exception:
+                pass
+            notify("SmartBypass", txt)
+        except Exception as e:
+            log_exc("tray_copy_link", e)
+
+    def _restart(*_a):
+        """راه‌اندازی دوباره‌ی موتور: قطع و اتصال مجدد (بدون بستن پنل)."""
+        async def _rr():
+            try:
+                await sup.disconnect()
+                await sup.connect()
+            except Exception as e:
+                log_exc("tray_restart", e)
+        try:
+            sup.spawn(_rr())
+        except Exception as e:
+            log_exc("tray_restart", e)
+
+    def _open_log(*_a):
+        try:
+            p = HOME / "log.txt"
+            if p.exists():
+                if os.name == "nt":
+                    os.startfile(str(p))            # noqa: S606 - فایل لاگ خودِ برنامه
+                else:
+                    open_panel("file://" + str(p))
+        except Exception as e:
+            log_exc("tray_open_log", e)
+
+    def _quit_all(*_a):
         """خروج از تری = خروج کامل از برنامه (پنل و پروسه بسته می‌شوند و finally پاک‌سازی می‌کند)."""
-        sup.quit_event.set()
-    item_quit = pystray.MenuItem("خروج", _quit_all)
-    ic = pystray.Icon("SmartBypass", _icon(None, False), "SmartBypass", (item_toggle, item_open, item_quit))
+        try:
+            sup.quitting = True
+            sup.quit_event.set()
+        except Exception:
+            pass
+
+    return [
+        ("toggle", "اتصال / قطع", _toggle, {"default": True, "checked": _connected}),
+        ("tor", "شبکه‌ی Tor", _tor_toggle, {"checked": _tor_on}),
+        ("sep1", None, None, {}),
+        ("open", "باز کردن پنل", lambda *_a: open_panel(url), {}),
+        ("settings", "تنظیمات", _settings, {}),
+        ("rescan", "اسکن مجدد کانفیگ‌ها", _rescan, {"enabled": _connected}),
+        ("restart", "راه‌اندازی دوباره‌ی موتور", _restart, {"enabled": _connected}),
+        ("sep2", None, None, {}),
+        ("doctor", "دکتر وب (تعمیر شبکه)", _doctor, {}),
+        ("copy_link", "کپی آدرس پروکسی", _copy_link, {}),
+        ("open_log", "نمایش لاگ", _open_log, {}),
+        ("sep3", None, None, {}),
+        ("quit", "خروج", _quit_all, {}),
+    ]
+
+
+def start_tray(sup, url: str) -> None:
+    """آیکون system tray با منوی راست‌کلیک کامل (اختیاری؛ اگر pystray/Pillow نبود، بی‌صدا رد می‌شود)."""
+    try:
+        import threading as _th
+        import pystray
+    except Exception:
+        return
+
+    try:
+        items = []
+        for mid, label, cb, opts in tray_menu_spec(sup, url):
+            if mid.startswith("sep"):
+                items.append(pystray.Menu.SEPARATOR)
+                continue
+            kw = {}
+            if "checked" in opts:
+                kw["checked"] = opts["checked"]
+            if "enabled" in opts:
+                kw["enabled"] = opts["enabled"]
+            if opts.get("default"):
+                kw["default"] = True
+            items.append(pystray.MenuItem(label, cb, **kw))
+        menu = pystray.Menu(*items)
+        ic = pystray.Icon("SmartBypass", _tray_icon_image(False), "SmartBypass", menu)
+    except Exception as e:
+        log_exc("start_tray", e)
+        return
 
     def poll():
         while not sup.quit_event.is_set():
             try:
-                ic.icon = _icon(None, sup.state == "running")
+                ic.icon = _tray_icon_image(sup.state == "running")
             except Exception:
                 pass
             # threading.Event.wait(ثانیه) — قبلاً آرگومان به asyncio.Event داده می‌شد و TypeError می‌داد

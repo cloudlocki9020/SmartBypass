@@ -4,10 +4,10 @@
 
 ### فیلترشکنی که خودش فکر می‌کند، خودش وصل می‌شود، و اگر خرابکاری کند — خودش هم درستش می‌کند 😅
 
-**نسخه‌ی ۳.۴۰** · ۳۲۴ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
+**نسخه‌ی ۳.۴۱** · ۳۳۳ تست واحد · یک فایل پایتون · بدون سرور، بدون ثبت‌نام، بدون حرف اضافه
 
-[![نسخه](https://img.shields.io/badge/version-3.40-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.40)
-[![تست](https://img.shields.io/badge/tests-324-2ea043?style=flat-square)](#-تست‌ها)
+[![نسخه](https://img.shields.io/badge/version-3.41-5CC8FF?style=flat-square)](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.41)
+[![تست](https://img.shields.io/badge/tests-333-2ea043?style=flat-square)](#-تست‌ها)
 [![پایتون](https://img.shields.io/badge/python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![پلتفرم](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-%F0%9F%90%A7-555?style=flat-square)](#-اجرا)
 
@@ -61,12 +61,12 @@ SmartBypass-CLI\SmartBypass-CLI.bat
 ### نصب‌کننده‌ی ویندوز (توصیه‌شده)
 
 ```bat
-SmartBypass-Setup-3.40.exe
+SmartBypass-Setup-3.41.exe
 ```
 
 نصب‌کننده با **فارسی/انگلیسی** و **تم روشن/تیره** می‌آید؛ زبان و تمی که انتخاب کنید ذخیره می‌شود و خود برنامه هم با همان زبان و تم باز می‌شود. میان‌بر دسکتاپ، گزینه‌ی «اجرا با ویندوز» و حذف‌کننده‌ی کامل (که قوانین kill switch و وظیفه‌ی زمان‌بندی را هم پاک می‌کند) دارد.
 
-> 🔽 از صفحه‌ی [Releases](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.40) بگیرید: `SmartBypass-Setup-3.40.exe` (نصب‌کننده) یا `SmartBypass-v3.40.zip` (سورس + CLI).
+> 🔽 از صفحه‌ی [Releases](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.41) بگیرید: `SmartBypass-Setup-3.41.exe` (نصب‌کننده) یا `SmartBypass-v3.41.zip` (سورس + CLI).
 
 ### لینوکس / مک
 
@@ -197,6 +197,7 @@ python smartbypass.py --doctor-web
 | v3.38 | رفع خطاهای تست دود exe: `/api/tool` نام `tor`، `POST /api/nt`، پروفایل‌های صفحه‌ی تنظیمات در `/api/profile`؛ افزودن `BUILD-EXE/smoke-exe.py` و `smoke.bat` (تست دود خودکار، ۳۳ مسیر) |
 | v3.39 | (درون‌ساختِ خودکار) نسخه با `release.py` جلو رفت؛ خروجی تست دود ۳۳/۳۳ سبز |
 | v3.40 | ساخت خودکار کل نسخه با `BUILD-EXE/release.py` (تست → exe → نصب‌کننده → zip) |
+| v3.41 | منوی راست‌کلیک کامل روی آیکون تری (اتصال/قطع، Tor، اسکن، دکتر وب، کپی آدرس، لاگ، خروج) + لوگو/آیکون تازه‌ی برنامه |
 
 ---
 
@@ -265,6 +266,6 @@ SmartBypass/
 
 **ساخته‌شده با ☕ قهوه و کمی بی‌اعصابی از دست ویندوز**
 
-[⬇️ دانلود نسخه‌ی ۳.۴۰](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.40)
+[⬇️ دانلود نسخه‌ی ۳.۴۱](https://github.com/cloudlocki9020/SmartBypass/releases/tag/v3.41)
 
 </div>

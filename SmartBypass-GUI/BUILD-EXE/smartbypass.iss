@@ -1,7 +1,7 @@
 ; Inno Setup 6 — نصب‌کننده‌ی SmartBypass (پس از build-exe.bat)
 ; UI: فارسی/انگلیسی + تم روشن/تیره (Inno Setup 6.7+) + ذخیره‌ی انتخاب‌ها و انتقال به خود برنامه
 #define AppName "SmartBypass"
-#define AppVersion "3.40"
+#define AppVersion "3.41"
 #define AppExe "SmartBypass.exe"
 
 [Setup]

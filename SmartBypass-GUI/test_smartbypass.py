@@ -2124,12 +2124,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2263,7 +2263,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41"))
 
 
 class TestV318Rules(TmpHome):
@@ -2880,7 +2880,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30", "3.31", "3.32", "3.33", "3.34", "3.35", "3.36", "3.37", "3.38", "3.39", "3.40", "3.41"))
 
 
 
@@ -4176,3 +4176,106 @@ class TestV338ReleaseScript(unittest.TestCase):
         self.assertEqual(mod.next_version("3.40", "patch"), "3.41")
         self.assertEqual(mod.next_version("3.40", "minor"), "4.0")
         self.assertEqual(mod.next_version("3.9", "patch"), "3.10")
+
+
+class TestV341TrayMenu(unittest.TestCase):
+    """v3.41: منوی راست‌کلیک تری کامل شد (Tor، اسکن، دکتر وب، کپی آدرس، لاگ، خروج)."""
+
+    class _Sup:
+        def __init__(self, state="stopped"):
+            self.state = state
+            self.tor = None
+            self.quitting = False
+            self.quit_event = asyncio.Event()
+            self.calls = []
+
+        def spawn(self, coro):
+            self.calls.append("spawn")
+            try:
+                coro.close()
+            except Exception:
+                pass
+
+        def sync_tor(self):
+            self.calls.append("sync_tor")
+
+        def scan(self, n):
+            self.calls.append(("scan", n))
+
+    def _spec(self, sup):
+        return {i[0]: i for i in sb.tray_menu_spec(sup, "http://127.0.0.1:10810/")}
+
+    def test_menu_has_expected_items(self):
+        d = self._spec(self._Sup())
+        for k in ("toggle", "tor", "open", "settings", "rescan", "restart",
+                  "doctor", "copy_link", "open_log", "quit"):
+            self.assertIn(k, d, k)
+        self.assertEqual(sum(1 for k in d if k.startswith("sep")), 3)
+
+    def test_toggle_is_default_and_checked_when_running(self):
+        d = self._spec(self._Sup("running"))
+        self.assertTrue(d["toggle"][3].get("default"))
+        self.assertTrue(d["toggle"][3]["checked"]())
+        self.assertFalse(d["toggle"][3]["checked"]() if self._spec(self._Sup("stopped"))["toggle"][3]["checked"]() else False)
+
+    def test_rescan_and_restart_enabled_only_when_connected(self):
+        on = self._spec(self._Sup("running"))
+        off = self._spec(self._Sup("stopped"))
+        self.assertTrue(on["rescan"][3]["enabled"]())
+        self.assertFalse(off["rescan"][3]["enabled"]())
+        self.assertTrue(on["restart"][3]["enabled"]())
+        self.assertFalse(off["restart"][3]["enabled"]())
+
+    def test_quit_sets_flag_and_event(self):
+        sup = self._Sup()
+        d = self._spec(sup)
+        d["quit"][2]()
+        self.assertTrue(sup.quitting)
+        self.assertTrue(sup.quit_event.is_set())
+
+    def test_tor_item_toggles_config_flag(self):
+        sup = self._Sup()
+        d = self._spec(sup)
+        before = bool(sb.load_config().get("tor", False))
+        try:
+            d["tor"][2]()
+            self.assertEqual(bool(sb.load_config().get("tor", False)), not before)
+            self.assertIn("sync_tor", sup.calls)
+        finally:
+            cfg = sb.load_config()
+            cfg["tor"] = before
+            sb.save_config(cfg)
+
+    def test_tray_icon_image_falls_back_and_has_size(self):
+        from PIL import Image
+        im = sb._tray_icon_image(True)
+        self.assertEqual(im.size, (64, 64))
+        off = sb._tray_icon_image(False)
+        self.assertEqual(off.size, (64, 64))
+        with mock.patch.object(sb, "_logo_candidates", lambda: [Path("/nonexistent/logo.png")]):
+            self.assertIsInstance(sb._tray_icon_image(True), Image.Image)
+
+    def test_tray_icon_image_uses_logo_when_present(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "logo.png"
+            from PIL import Image
+            Image.new("RGBA", (256, 256), (200, 30, 30, 255)).save(p)
+            with mock.patch.object(sb, "_logo_candidates", lambda: [p]):
+                im = sb._tray_icon_image(True)
+                self.assertEqual(im.size, (64, 64))
+                self.assertEqual(im.getpixel((32, 32))[:3], (200, 30, 30))
+
+    def test_start_tray_uses_menu_spec(self):
+        src = open(sb.__file__, encoding="utf-8").read()
+        self.assertIn("tray_menu_spec(sup, url)", src)
+        self.assertIn("pystray.Menu(*items)", src)
+        self.assertIn("pystray.Menu.SEPARATOR", src)
+
+    def test_brand_logo_is_square_and_present(self):
+        from PIL import Image
+        for rel in ("logo.png", "BUILD-EXE/icon.png"):
+            p = Path(sb.__file__).parent / rel
+            if not p.is_file():
+                continue
+            im = Image.open(p)
+            self.assertEqual(im.size[0], im.size[1], rel)
