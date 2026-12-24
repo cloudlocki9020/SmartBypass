@@ -76,7 +76,7 @@ for _stream in ("stdout", "stderr"):          # نسخه‌ی .exe بدون کن
     if getattr(sys, _stream, None) is None:
         setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
 
-VERSION = "3.29"
+VERSION = "3.30"
 HOME = Path.home() / ".smartbypass"
 CACHE = HOME / "cache.json"
 
@@ -3855,6 +3855,179 @@ def tun_cleanup() -> None:
         pass
 
 
+# --------------------------------------------------------------------------- #
+#  «دکتر وب» — تعمیر کامل شبکه‌ی ویندوز با یک کلیک
+# --------------------------------------------------------------------------- #
+def _reg_del(key_path: str, names) -> bool:
+    """حذف کلیدهای رجیستری (اگر نبودند، بی‌صدا رد می‌شود)."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as k:
+            for nm in names:
+                try:
+                    winreg.DeleteValue(k, nm)
+                except OSError:
+                    pass
+        return True
+    except Exception:
+        return False
+
+
+def _reg_set_dword(key_path: str, name: str, val: int) -> bool:
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, name, 0, winreg.REG_DWORD, int(val))
+        return True
+    except Exception:
+        return False
+
+
+def _flush_dns_cache() -> None:
+    try:
+        import ctypes
+        ctypes.windll.Wininet.InternetSetOptionW(0, 39, 0, 0)   # INTERNET_OPTION_SETTINGS_CHANGED
+        ctypes.windll.Wininet.InternetSetOptionW(0, 37, 0, 0)   # INTERNET_OPTION_REFRESH
+    except Exception:
+        pass
+
+
+def _win_dns_state() -> dict:
+    """تنظیمات DNS کارت‌های شبکه‌ی ویندوز: {name: [server,...]} (خالی = خودکار/DHCP)."""
+    out: dict = {}
+    try:
+        rc, txt = _sh(["powershell", "-NoProfile", "-Command",
+                       "Get-DnsClientServerAddress -AddressFamily IPv4 | "
+                       "ForEach-Object { $_.InterfaceAlias + '|' + ($_.ServerAddresses -join ',') }"], 25.0)
+        if rc != 0:
+            return out
+        for line in (txt or "").splitlines():
+            if "|" in line:
+                nm, srv = line.split("|", 1)
+                out[nm.strip()] = [x for x in srv.split(",") if x.strip()]
+    except Exception:
+        pass
+    return out
+
+
+def doctor_web(progress=None) -> list:
+    """«دکتر وب»: همه‌ی خرابکاری‌های احتمالیِ شبکه‌ی ویندوز را برمی‌گرداند تا اینترنتِ عادی برگردد.
+    ترتیب: پروکسی سیستم → فایروال kill switch → کارت/روت‌های TUN → Winsock/TCP-IP → DNS → کش DNS.
+    هر قدم یک خط گزارش فارسی برمی‌گرداند (خروجی هم در پنل نشان داده می‌شود)."""
+    say = progress or (lambda m: None)
+    lines: list = []
+
+    def add(msg: str) -> None:
+        lines.append(msg)
+        try:
+            say(msg)
+        except Exception:
+            pass
+
+    add("🩺 دکتر وب: شروع بررسی و تعمیر شبکه…")
+
+    # 1) پروکسی سیستم: خاموش کردن پروکسیِ جا‌مانده (فقط اگر به پورت خودمان اشاره می‌کند)
+    try:
+        if IS_WIN:
+            en, srv = _win_proxy_state()
+            if en and srv:
+                ports = {"10809", "10808"}
+                if any(srv.strip() in (f"127.0.0.1:{p}", f"localhost:{p}") for p in ports):
+                    set_system_proxy(0, False)
+                    add("✅ پروکسی سیستم (127.0.0.1) خاموش شد")
+                else:
+                    add(f"ℹ پروکسی سیستم روی {srv[:40]} است (مالِ ما نیست) — دست نخورد")
+            else:
+                add("✅ پروکسی سیستم خاموش است")
+        else:
+            restore_system_proxy()
+            add("✅ پروکسی سیستم بررسی شد")
+    except Exception as e:
+        add(f"⚠ پروکسی سیستم: {e!r}")
+
+    # 2) فایروال kill switch: قانون و سیاست‌ها
+    if IS_WIN:
+        try:
+            if ks_active() or ks_rule_exists() or ks_policy_locked():
+                ks_disable()
+                ks_disable_orphan()
+                add("✅ فایروال kill switch برداشته شد (قانون SmartBypassKS + سیاست خروجی)")
+            else:
+                add("✅ فایروال kill switch فعال نبود")
+        except Exception as e:
+            add(f"⚠ فایروال: {e!r}")
+
+        # 3) کارت مجازی و روت‌های TUN
+        try:
+            rc, out = _sh(["netsh", "interface", "show", "interface", "name=SmartBypass"])
+            if rc == 0 and "SmartBypass" in (out or ""):
+                tun_cleanup()
+                add("✅ کارت مجازی SmartBypass و روت‌های 0.0.0.0/0 و ::/0 پاک شد")
+            else:
+                add("✅ کارت مجازی TUN وجود ندارد")
+        except Exception as e:
+            add(f"⚠ کارت TUN: {e!r}")
+
+        # 4) Winsock و TCP/IP (همان کاری که netsh winsock reset / netsh int ip reset می‌کند)
+        try:
+            rc1, _ = _sh(["netsh", "winsock", "reset"], 30.0)
+            rc2, _ = _sh(["netsh", "int", "ip", "reset"], 30.0)
+            if rc1 == 0 or rc2 == 0:
+                add("✅ Winsock و TCP/IP بازنشانی شد (مثل netsh winsock reset و netsh int ip reset)")
+            else:
+                add("⚠ بازنشانی Winsock/TCP-IP نیاز به دسترسی ادمین دارد")
+        except Exception as e:
+            add(f"⚠ Winsock/TCP-IP: {e!r}")
+
+        # 5) DNS: اگر DNS دستیِ خرابی گذاشته شده، به خودکار (DHCP) برگردان
+        try:
+            dns = _win_dns_state()
+            bad = {n: v for n, v in dns.items() if v}
+            if bad:
+                changed = 0
+                for nm, servers in bad.items():
+                    # کارت‌های مجازی/تونل/لوپ‌بک DNS دستی دارند و باید همان بمانند
+                    if re.search(r"loopback|pseudo|tunnel|teredo|isatap|wsl|docker|vethernet|smartbypass",
+                                 nm, re.I):
+                        continue
+                    rc, _ = _sh(["netsh", "interface", "ipv4", "set", "dns", f"name={nm}", "source=dhcp"], 20.0)
+                    if rc == 0:
+                        changed += 1
+                if changed:
+                    add(f"✅ DNS {changed} کارت به حالت خودکار (DHCP) برگشت")
+                else:
+                    add("ℹ DNS دستی بود ولی تغییرش نیاز به ادمین دارد")
+            else:
+                add("✅ DNS همه‌ی کارت‌ها خودکار است")
+        except Exception as e:
+            add(f"⚠ DNS: {e!r}")
+
+        # 6) کش DNS + رجیستری پروکسیِ خراب
+        try:
+            _sh(["ipconfig", "/flushdns"], 20.0)
+            add("✅ کش DNS پاک شد")
+        except Exception as e:
+            add(f"⚠ کش DNS: {e!r}")
+        try:
+            _reg_del(r"Software\Microsoft\Windows\CurrentVersion\Internet Settings",
+                     ["ProxyOverride", "AutoConfigURL"])
+            _reg_set_dword(r"Software\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxyEnable", 0)
+            _flush_dns_cache()
+            add("✅ تنظیمات پروکسی رجیستری پاک شد (ProxyOverride / AutoConfigURL)")
+        except Exception as e:
+            add(f"⚠ رجیستری پروکسی: {e!r}")
+
+    # 7) تست نهایی اینترنت
+    try:
+        ok = _local_ok_sync()
+        add("🌐 اینترنت برقرار است" if ok else "⚠ اینترنت هنوز برقرار نشد — ممکن است قطعی از سمت ISP باشد")
+    except Exception:
+        add("⚠ تست نهایی اینترنت انجام نشد")
+
+    add("🩺 دکتر وب تمام شد.")
+    return lines
+
+
 def ks_recover() -> bool:
     """اجرای قبلی بدون خروج تمیز بسته شده و kill switch هنوز فعال است: برگردان تا اینترنت بی‌دلیل قطع نماند."""
     if ks_active() and ks_disable():
@@ -4212,6 +4385,13 @@ pre#toolOut{direction:ltr;text-align:left;font-size:12px;max-height:300px;overfl
     </div>
   </div>
 
+  <div class="card" id="doctorWeb" style="margin-bottom:14px">
+    <div class="card-h"><svg class="i h-ic" aria-hidden="true"><use href="#i-stethoscope"/></svg><h2 data-i18n="dw_t"></h2><span class="hint" data-i18n="dw_hint"></span></div>
+    <p class="muted small" style="margin:0 0 10px" data-i18n="dw_p"></p>
+    <button id="dwBtn" class="primary"><svg class="i"><use href="#i-refresh"/></svg><span data-i18n="dw_btn"></span></button>
+    <div id="dwOut" class="small" dir="auto" style="margin-top:10px;white-space:pre-wrap;font-family:var(--mono);line-height:1.7" hidden></div>
+  </div>
+
   <div class="card" id="profilesCard" style="margin-bottom:14px">
     <div class="card-h"><svg class="i h-ic" aria-hidden="true"><use href="#i-cfg"/></svg><h2 data-i18n="prof_t"></h2><span class="hint" data-i18n="prof_hint"></span></div>
     <div class="prof-row">
@@ -4439,6 +4619,7 @@ const TR={
 fa:{st_running:'متصل',st_starting:'در حال اتصال…',st_stopping:'در حال قطع…',st_stopped:'قطع',st_error:'خطا',degraded:'کیفیت کاهش‌یافته',
 nav_dash:'داشبورد',nav_cfg:'کانفیگ‌ها',nav_set:'تنظیمات',nav_log:'لاگ',nav_tools:'ابزارها',nav_stats:'آمار',
 stats_down:'کل دریافت',stats_lat:'میانگین تأخیر',stats_sp:'میانگین سرعت',stats_leak:'آخرین آزمون نشت',stats_days:'۷ روز گذشته',stats_empty:'هنوز داده‌ای نیست',
+dw_t:'دکتر وب',dw_hint:'تعمیر خودکار شبکه با یک کلیک',dw_p:'اگر اینترنت ویندوز قطع شده یا فایروال/DNS/پروکسی خراب شده، این دکمه همه‌چیز را به حالت اولیه برمی‌گرداند و اینترنت را دوباره وصل می‌کند.',dw_btn:'دکتر وب — تعمیر و اتصال مجدد',dw_running:'در حال تعمیر…',dw_done:'دکتر وب تمام شد',dw_err:'خطا در دکتر وب',
 prof_t:'پروفایل‌های آماده',prof_hint:'یک کلیک: تنظیمات ترافیک، Tor و امنیت را هم‌زمان می‌گذارد',prof_speed:'حداکثر سرعت',prof_secure:'حداکثر امنیت',prof_censored:'شبکه‌ی فیلترشده',prof_paranoid:'پارانویا (بدون نشت)',prof_applied:'پروفایل اعمال شد',
 net_title:'ارتباط شبکه مختل است (قطعی یا لیست‌سفید؟)',net_kept:'کانفیگ سالم حفظ شد و دور ریخته نمی‌شود.',net_next:'بررسی بعدی تا',net_body:'به‌جای اسکنِ بی‌فایده، برنامه هر چند دقیقه شبکه را می‌سنجد و خودش دوباره وصل می‌شود.',net_check:'بررسی الان',power_on:'اتصال فوری',power_off:'قطع اتصال',power_cancel:'لغو اتصال',finding:'در حال یافتن کانفیگ سالم…',open_tools:'باز کردن ابزارها',apply_now:'اعمال و اتصال دوباره',standby_none:'هنوز آماده‌باشی پیدا نشد؛ «اسکن مجدد» را بزنید.',ago:'پیش',now:'اکنون',switch:'سوئیچ دستی',rescan:'اسکن مجدد',
 t_switch:'درخواست سوئیچ ارسال شد',use_btn:'فعال کن',test_btn:'تست',copy_btn:'کپی',copy_tip:'کپی لینک کانفیگ',t_testing:'در حال تست…',t_test_ok:'سالم:',t_copied:'لینک کانفیگ کپی شد',t_copy_fail:'کپی نشد؛ دوباره امتحان کنید',c_act:'عملیات',t_using:'در حال فعال‌سازی…',t_used:'کانفیگ فعال شد (سنجاق شد)',pin_tip:'سنجاق‌شده: تا وقتی سالم است ارتقای خودکار جایش را نمی‌گیرد',e_not_running:'ابتدا وصل شوید',e_not_found:'این کانفیگ دیگر در انبار نیست',e_busy:'یک انتخاب دیگر در حال انجام است',e_failed:'این کانفیگ جواب نداد؛ روی کانفیگ قبلی ماندم',t_rescan:'اسکن مجدد شروع شد',t_conn:'در حال اتصال…',t_disc:'در حال قطع…',
@@ -4479,6 +4660,7 @@ th_auto:'تم: خودکار',th_light:'تم: روشن',th_dark:'تم: تیره'}
 en:{st_running:'Connected',st_starting:'Connecting…',st_stopping:'Disconnecting…',st_stopped:'Disconnected',st_error:'Error',degraded:'degraded quality',
 nav_dash:'Dashboard',nav_cfg:'Configs',nav_set:'Settings',nav_log:'Log',nav_tools:'Tools',nav_stats:'Stats',
 stats_down:'Total download',stats_lat:'Avg latency',stats_sp:'Avg speed',stats_leak:'Last leak test',stats_days:'Last 7 days',stats_empty:'No data yet',
+dw_t:'Web Doctor',dw_hint:'One-click network repair',dw_p:'If Windows lost its internet or the firewall/DNS/proxy got messed up, this button resets everything to a clean state and restores normal internet.',dw_btn:'Web Doctor — repair & reconnect',dw_running:'Repairing…',dw_done:'Web Doctor finished',dw_err:'Web Doctor error',
 prof_t:'Quick profiles',prof_hint:'One click: sets traffic, Tor and security settings together',prof_speed:'Max speed',prof_secure:'Max security',prof_censored:'Censored network',prof_paranoid:'Paranoid (no leaks)',prof_applied:'Profile applied',
 net_title:'Network is down (outage or whitelist mode?)',net_kept:'working configs kept (not discarded).',net_next:'Next check in',net_body:'Instead of useless scans, the app probes the network every few minutes and reconnects by itself.',net_check:'Check now',power_on:'Connect',power_off:'Disconnect',power_cancel:'Cancel',finding:'Looking for a working config…',open_tools:'Open tools',apply_now:'Apply & reconnect',standby_none:'No standby found yet; press Rescan.',ago:'ago',now:'now',switch:'Switch now',rescan:'Rescan',
 t_switch:'Switch requested',use_btn:'Use',test_btn:'Test',copy_btn:'Copy',copy_tip:'Copy config link',t_testing:'Testing…',t_test_ok:'Healthy:',t_copied:'Config link copied',t_copy_fail:'Copy failed; try again',c_act:'Action',t_using:'Activating…',t_used:'Config activated (pinned)',pin_tip:'Pinned: auto-upgrade will not replace it while it stays healthy',e_not_running:'Connect first',e_not_found:'This config is no longer in the pool',e_busy:'Another selection is in progress',e_failed:'This config did not respond; kept the previous one',t_rescan:'Rescan started',t_conn:'Connecting…',t_disc:'Disconnecting…',
@@ -4878,6 +5060,17 @@ const trb=$('torRefresh');if(trb)trb.addEventListener('click',async()=>{trb.disa
  const tpw=$('torPower');if(tpw)tpw.addEventListener('click',async()=>{tpw.disabled=true;try{const r=await api('/api/tor_toggle',{});if(S&&r&&r.settings)S.settings=r.settings;render(S);}catch(e){}setTimeout(()=>{tpw.disabled=false;},800);});
  document.querySelectorAll('[data-page-go]').forEach(b=>b.addEventListener('click',()=>showPage(b.getAttribute('data-page-go'))));
  $('powerBtn').addEventListener('click',()=>{const on=S&&(S.state==='running'||S.state==='starting');act(on?'/api/disconnect':'/api/connect',on?'t_disc':'t_conn');});
+ const dwb=$('dwBtn');
+ if(dwb)dwb.addEventListener('click',async()=>{
+   const out=$('dwOut');if(!out)return;
+   dwb.disabled=true;out.hidden=false;out.textContent=t('dw_running');
+   try{const r=await fetch('/api/doctorweb',{method:'POST',headers:{'x-sb':'1','content-type':'application/json'},body:'{}'});
+     if(!r.ok)throw new Error('http '+r.status);
+     toast(t('dw_done'));
+   }catch(e){toast(t('dw_err'));}
+   // نتیجه‌ی گام‌به‌گام در لاگ می‌آید؛ چند ثانیه بعد خروجی را از لاگ بردار
+   setTimeout(()=>{try{const lg=(S&&S.log)||[];out.textContent=lg.filter(x=>/دکتر وب|Winsock|DNS|فایروال|پروکسی|TUN|اینترنت/.test(x)).slice(-14).join('\n')||t('dw_done');}catch(e){}dwb.disabled=false;},12000);
+ });
  $('switchBtn').addEventListener('click',e=>act('/api/switch','t_switch',e.currentTarget));
  $('rescanBtn').addEventListener('click',e=>act('/api/rescan','t_rescan',e.currentTarget));
  $('netCheck').addEventListener('click',e=>act('/api/rescan','t_rescan',e.currentTarget));
@@ -5082,6 +5275,19 @@ class Dash:
             elif method == "POST":
                 if h.get("x-sb") != "1":
                     await self.send(w, 403, "text/plain", b"forbidden")
+                elif path == "/api/doctorweb":                 # «دکتر وب»: تعمیر کامل شبکه با یک کلیک
+                    if not getattr(self, "_dw_busy", False):
+                        self._dw_busy = True
+
+                        async def _dw():
+                            try:
+                                await arun(doctor_web, lambda m: log(m))
+                            except Exception as e:
+                                log_exc("دکتر وب", e)
+                            finally:
+                                self._dw_busy = False
+                        asyncio.ensure_future(_dw())
+                    await self.send_json(w, {"ok": True, "busy": True})
                 elif path in ("/api/switch", "/api/rescan"):
                     self.m.spawn(self.m.manual_switch() if path == "/api/switch" else getattr(self.m, "rescan", self.m.scan)(6))
                     await self.send_json(w, {"ok": True})

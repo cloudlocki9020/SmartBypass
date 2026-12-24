@@ -2119,12 +2119,12 @@ class TestV37ScanErrorIsolation(BypassCase):
         self.assertTrue(any("↳" in l for l in sb.LOGS))
 
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30"))
 
 
 class TestV38(BypassCase):
     def test_version_old(self):
-        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29"))
+        self.assertIn(sb.VERSION, ("3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15", "3.16", "3.17", "3.18", "3.19", "3.20", "3.21", "3.22", "3.23", "3.24", "3.25", "3.26", "3.27", "3.28", "3.29", "3.30"))
 
     def test_crash_file_written_and_redacted(self):
         with mock.patch.object(sb, "HOME", self.home):
@@ -2258,7 +2258,7 @@ class TestV39UseNode(BypassCase):
         self.assertEqual(obj["error"], "not_running")
 
     def test_version(self):
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30"))
 
 
 class TestV318Rules(TmpHome):
@@ -2875,7 +2875,7 @@ class TestV319Panel(unittest.TestCase):
             self.assertIn(f'id="{i}"', sb.PAGE)
         for k in ("lan_t", "set_lan_share", "lan_gen"):
             self.assertEqual(sb.PAGE.count(k + ":"), 2, k)
-        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29"))
+        self.assertIn(sb.VERSION, ("3.26", "3.27", "3.28", "3.29", "3.30"))
 
 
 
@@ -3745,3 +3745,79 @@ class TestV327KillSwitchOrphanAndExit(TmpHome):
         with mock.patch.object(sb, "IS_WIN", True), mock.patch.object(sb, "_sh", sh):
             sb.tun_cleanup()
         self.assertFalse(any(c[1:3] == ["interface", "set"] for c in calls))
+
+
+class TestV330DoctorWeb(unittest.TestCase):
+    """v3.30: بخش «دکتر وب» — تعمیر کامل شبکه‌ی ویندوز با یک کلیک."""
+
+    def test_page_has_doctor_web_section_on_dashboard(self):
+        self.assertIn('id="doctorWeb"', sb.PAGE)
+        self.assertIn('id="dwBtn"', sb.PAGE)
+        # بخش باید داخل صفحه‌ی اول (داشبورد) باشد
+        dash = sb.PAGE.split('id="p_dash"')[1].split('id="p_cfg"')[0]
+        self.assertIn('id="doctorWeb"', dash)
+        self.assertIn("dw_t", sb.PAGE)
+        self.assertIn("/api/doctorweb", sb.PAGE)
+
+    def test_i18n_keys_exist_in_both_languages(self):
+        for key in ("dw_t", "dw_hint", "dw_p", "dw_btn", "dw_running", "dw_done", "dw_err"):
+            self.assertGreaterEqual(sb.PAGE.count(key + ":"), 2, key)
+
+    def test_doctor_web_runs_all_steps_on_windows(self):
+        calls: list = []
+        def sh(args, timeout=40.0):
+            calls.append(args)
+            if args[:3] == ["netsh", "interface", "show"]:
+                return 1, "No interface"
+            if args[0] == "powershell":
+                return 0, "Wi-Fi|8.8.8.8\nLoopback Pseudo-Interface 1|127.0.0.1\n"
+            return 0, ""
+        with mock.patch.object(sb, "IS_WIN", True), mock.patch.object(sb, "_sh", sh), \
+                mock.patch.object(sb, "_win_proxy_state", lambda: (0, "")), \
+                mock.patch.object(sb, "ks_active", lambda: False), \
+                mock.patch.object(sb, "ks_rule_exists", lambda: False), \
+                mock.patch.object(sb, "ks_policy_locked", lambda: False), \
+                mock.patch.object(sb, "_local_ok_sync", lambda: True):
+            lines = sb.doctor_web()
+        joined = " ".join(" ".join(c) for c in calls)
+        self.assertIn("winsock reset", joined)
+        self.assertIn("int ip reset", joined)
+        self.assertIn("flushdns", joined)
+        # DNS دستی کارت Wi-Fi به DHCP برمی‌گردد ولی کارت لوپ‌بک دست نمی‌خورد
+        self.assertIn("name=Wi-Fi source=dhcp", joined)
+        self.assertNotIn("name=Loopback", joined)
+        self.assertTrue(any("دکتر وب" in l for l in lines))
+        self.assertTrue(any("اینترنت برقرار است" in l for l in lines))
+
+    def test_doctor_web_clears_killswitch_and_stale_proxy(self):
+        calls: list = []
+        kd = mock.MagicMock(return_value=True)
+        kdo = mock.MagicMock(return_value=True)
+        def sh(args, timeout=40.0):
+            calls.append(args)
+            return 0, ""
+        with mock.patch.object(sb, "IS_WIN", True), mock.patch.object(sb, "_sh", sh), \
+                mock.patch.object(sb, "_win_proxy_state", lambda: (1, "127.0.0.1:10809")), \
+                mock.patch.object(sb, "set_system_proxy") as sp, \
+                mock.patch.object(sb, "ks_active", lambda: True), \
+                mock.patch.object(sb, "ks_rule_exists", lambda: True), \
+                mock.patch.object(sb, "ks_policy_locked", lambda: True), \
+                mock.patch.object(sb, "ks_disable", kd) as _kd, \
+                mock.patch.object(sb, "ks_disable_orphan", kdo) as _kdo, \
+                mock.patch.object(sb, "_local_ok_sync", lambda: True):
+            sb.doctor_web()
+        sp.assert_called_with(0, False)
+        kd.assert_called()
+        kdo.assert_called()
+
+    def test_doctor_web_skips_foreign_proxy(self):
+        with mock.patch.object(sb, "IS_WIN", True), \
+                mock.patch.object(sb, "_sh", lambda a, t=40.0: (0, "")), \
+                mock.patch.object(sb, "_win_proxy_state", lambda: (1, "10.0.0.5:3128")), \
+                mock.patch.object(sb, "set_system_proxy") as sp, \
+                mock.patch.object(sb, "ks_active", lambda: False), \
+                mock.patch.object(sb, "ks_rule_exists", lambda: False), \
+                mock.patch.object(sb, "ks_policy_locked", lambda: False), \
+                mock.patch.object(sb, "_local_ok_sync", lambda: True):
+            sb.doctor_web()
+        sp.assert_not_called()
